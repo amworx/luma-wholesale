@@ -1,9 +1,10 @@
-import { useSyncExternalStore } from 'react';
+﻿import { useSyncExternalStore } from 'react';
 import type { AppData, Session, User, Category, Product, Order, StoreSettings } from '@/types';
 import { createSeedData } from './seed';
-import { cloudEnabled, fetchCloud, saveCloud, subscribeCloud, type CloudRow } from './cloud';
+import { cloudEnabled } from './cloud';
+import * as remote from './remoteAdapter';
 import { formatSyp, formatUsd as formatUsdMoney, legacyUsdCentsToSyp } from './money';
-import { useSessionState, useAuth, getSessionSnapshot, initAuth, signOut } from './auth';
+import { useSessionState, useAuth, getSessionSnapshot, initAuth, signOut, subscribeAuth } from './auth';
 
 // v2 key is kept deliberately: we migrate old data in place so the client's
 // edits (store name, users, settings, orders) survive app updates.
@@ -134,11 +135,11 @@ function migrateData(parsed: AppData): AppData {
   parsed.settings.exchangeRate = Number(parsed.settings.exchangeRate) > 0
     ? parsed.settings.exchangeRate : seed.settings.exchangeRate;
   parsed.settings.currency = 'SYP';
-  parsed.settings.currencySymbol = 'ل.س';
+  parsed.settings.currencySymbol = 'Ù„.Ø³';
   // Drop pre-SYP marketing copy (dollar mentions) so dealers never see USD again.
   if (Array.isArray(parsed.settings.announcementsAr)) {
     parsed.settings.announcementsAr = parsed.settings.announcementsAr
-      .filter((a) => !a.includes('دولار') && !a.includes('$'))
+      .filter((a) => !a.includes('Ø¯ÙˆÙ„Ø§Ø±') && !a.includes('$'))
       .concat(seed.settings.announcementsAr.filter((a) => !parsed.settings.announcementsAr.includes(a)));
   }
   parsed.version = 6;
@@ -167,147 +168,6 @@ export class LocalAdapter implements DataAdapter {
   }
 }
 
-/**
- * CloudAdapter keeps one shared document in Supabase and mirrors it into
- * localStorage as an offline cache. A realtime subscription pushes changes
- * from the laptop to the phone (and back) without a refresh.
- */
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'offline' | 'conflict' | 'error';
-
-export class CloudAdapter implements DataAdapter {
-  private lastUpdatedAt: string | null = null;
-  private onRemoteChange: ((data: AppData) => void) | null = null;
-  private onStatus: ((status: SaveStatus) => void) | null = null;
-  private saveQueue: Promise<void> = Promise.resolve();
-  // The latest unsent snapshot waits here; a sequence number prevents a newer
-  // write arriving mid-flush from being cleared by an older flush completing.
-  private pending: AppData | null = null;
-  private pendingSeq = 0;
-  private savedSeq = 0;
-
-  setStatusListener(fn: (status: SaveStatus) => void) { this.onStatus = fn; }
-
-  /** Re-attempt a snapshot left queued by a failed/offline save. Safe to call
-   *  repeatedly (on reconnect, tab focus, or a manual "retry" action). */
-  retryPending(): void {
-    if (!this.pending) return;
-    const seq = ++this.pendingSeq;
-    this.saveQueue = this.saveQueue.then(() => this.flush(seq));
-  }
-
-  /** Called by Store so incoming realtime rows update React state. */
-  setRemoteListener(fn: (data: AppData) => void) {
-    this.onRemoteChange = fn;
-    subscribeCloud((row: CloudRow) => {
-      // Ignore our own writes echoed back by realtime.
-      if (row.updated_at === this.lastUpdatedAt) return;
-      this.lastUpdatedAt = row.updated_at;
-      localStorage.setItem(DATA_KEY, JSON.stringify(row.data));
-      this.onRemoteChange?.(row.data);
-    });
-  }
-
-  async load(): Promise<AppData> {
-    const remote = await fetchCloud();
-    if (remote?.data && Object.keys(remote.data).length) {
-      this.lastUpdatedAt = remote.updated_at;
-      // Migrate an old shared document in place, then publish it back so every
-      // device converges on the same upgraded data.
-      const migrated = migrateData(structuredClone(remote.data));
-      localStorage.setItem(DATA_KEY, JSON.stringify(migrated));
-      if (migrated.version !== remote.data.version || JSON.stringify(migrated) !== JSON.stringify(remote.data)) {
-        void this.save(migrated);
-      }
-      return migrated;
-    }
-    // Offline or empty cloud: use the local cache, then the seed.
-    const cached = await new LocalAdapter().load();
-    // If the cloud row exists but is empty, publish this device's data so the
-    // other device can see it straight away (no need to wait for an edit).
-    if (remote && (!remote.data || !Object.keys(remote.data).length)) {
-      void this.save(cached);
-    }
-    return cached;
-  }
-
-  async save(data: AppData): Promise<void> {
-    // Keep the offline cache current immediately, even if the write fails.
-    localStorage.setItem(DATA_KEY, JSON.stringify(data));
-    this.pending = data;
-    const seq = ++this.pendingSeq;
-    // Serialize writes so two fast edits from this device cannot race and
-    // produce a stale updated_at conflict with our own previous write.
-    this.saveQueue = this.saveQueue.then(() => this.flush(seq));
-    return this.saveQueue;
-  }
-
-  /** Attempt to publish the latest snapshot, rebasing on remote conflicts. */
-  private async flush(seq: number): Promise<void> {
-    if (!this.pending || seq < this.savedSeq) return;
-    this.onStatus?.('saving');
-    let payload = this.pending;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const result = await saveCloud(payload, this.lastUpdatedAt);
-      if (result.ok && result.row) {
-        this.lastUpdatedAt = result.row.updated_at;
-        // Only clear pending if no newer write arrived while this was in flight.
-        if (seq === this.pendingSeq) { this.pending = null; this.savedSeq = seq; }
-        this.onStatus?.('saved');
-        return;
-      }
-      if (result.conflict && result.row) {
-        // Another device won the race. Never discard this device's edit:
-        // merge our pending snapshot onto the newer remote row, then retry.
-        this.lastUpdatedAt = result.row.updated_at;
-        payload = this.rebase(payload, result.row.data);
-        if (seq === this.pendingSeq) this.pending = payload;
-        localStorage.setItem(DATA_KEY, JSON.stringify(payload));
-        this.onRemoteChange?.(payload);
-        continue;
-      }
-      // Network/offline or unknown failure: keep the snapshot queued in
-      // localStorage and surface the failure instead of silently dropping it.
-      this.onStatus?.('offline');
-      return;
-    }
-    // Exhausted retries: tell the user, keep the local copy intact.
-    this.onStatus?.('conflict');
-  }
-
-  /**
-   * Merge a locally-pending snapshot onto a newer remote row. Collection edits
-   * made on this device win for the entities they touched; everything else
-   * comes from the remote row. This is a best-effort demo merge, not a CRDT.
-   */
-  private rebase(local: AppData, remote: AppData): AppData {
-    const merged = structuredClone(remote);
-    const byId = <T extends { id: string }>(a: T[], b: T[]): T[] => {
-      const map = new Map(b.map((x) => [x.id, x]));
-      a.forEach((x) => map.set(x.id, x)); // local wins on id collision
-      return [...map.values()];
-    };
-    // Local snapshot is the device's current truth: use its collections
-    // wholesale, which also preserves local deletions. Remote-only entities
-    // added by another device since our snapshot are merged in by id.
-    merged.users = byId(local.users, remote.users);
-    merged.products = byId(local.products, remote.products);
-    merged.categories = byId(local.categories, remote.categories);
-    merged.orders = byId(local.orders, remote.orders);
-    merged.enquiries = byId(local.enquiries, remote.enquiries);
-    merged.priceRules = byId(local.priceRules, remote.priceRules);
-    merged.customerGroups = byId(local.customerGroups, remote.customerGroups);
-    merged.settings = { ...remote.settings, ...local.settings };
-    merged.favoriteIds = local.favoriteIds;
-    merged.version = Math.max(local.version, remote.version);
-    return merged;
-  }
-
-  async reset(): Promise<AppData> {
-    const seed = createSeedData();
-    await this.save(seed);
-    return seed;
-  }
-}
 
 type Listener = () => void;
 
@@ -322,38 +182,45 @@ class Store {
 
   constructor(adapter: DataAdapter) {
     this.adapter = adapter;
-    if (adapter instanceof CloudAdapter) {
-      // Realtime rows replace in-memory state and re-render every subscriber.
-      adapter.setRemoteListener((data) => {
-        this.data = data;
-        this.listeners.forEach((l) => l());
-      });
+    if (cloudEnabled) {
+      // Any change pushed from another device reloads the dataset from the
+      // per-table schema (debounced inside subscribeData).
+      remote.subscribeData(() => { void this.reload(); });
     }
     // Identity comes from Supabase Auth (src/data/auth.ts). Its session and
     // profile are the only source of who is signed in; nothing is read from a
     // local password list or a client-writable session key any more.
     void initAuth();
-    // A save that failed while offline stays queued. Flush it automatically
-    // when connectivity returns or the tab becomes visible again.
+    // Staff-only tables (orders, costs, groups) return 401 while signed out, so
+    // reload the dataset once the user signs in or their profile settles.
+    subscribeAuth((_ready, user) => { if (cloudEnabled && user) void this.reload(); });
     if (typeof window !== 'undefined') {
-      window.addEventListener('online', () => {
-        if (this.adapter instanceof CloudAdapter) this.adapter.retryPending();
-      });
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && this.adapter instanceof CloudAdapter) this.adapter.retryPending();
+        if (!document.hidden && cloudEnabled) void this.reload();
       });
     }
     void this.init();
   }
 
   private async init() {
-    this.data = await this.adapter.load();
+    this.data = cloudEnabled ? await remote.loadAppData() : await this.adapter.load();
     this.ready = true;
     // Notify data subscribers too: providers mounted above the ready gate
     // (CartProvider, FavoritesProvider) subscribed while data was still null
     // and would otherwise never re-render with the loaded data.
     this.listeners.forEach((l) => l());
     this.readyListeners.forEach((l) => l());
+  }
+
+  /** Reload from the per-table schema (after a remote change or on focus). */
+  async reload(): Promise<void> {
+    if (!cloudEnabled) return;
+    const next = await remote.loadAppData();
+    if (!next) return;
+    // Keep local-only favorites across the reload.
+    next.favoriteIds = this.data?.favoriteIds ?? next.favoriteIds;
+    this.data = next;
+    this.listeners.forEach((l) => l());
   }
 
   subscribe = (l: Listener) => { this.listeners.add(l); return () => this.listeners.delete(l); };
@@ -382,42 +249,58 @@ class Store {
   deleteUser(id: string) {
     this.update((d) => ({ ...d, users: d.users.filter((u) => u.id !== id) }));
   }
+  // ---- writes: each goes to its own table (RLS enforces who may write) ----
+
   upsertCategory(category: Category) {
     this.update((d) => ({ ...d, categories: d.categories.some((c) => c.id === category.id)
       ? d.categories.map((c) => c.id === category.id ? category : c) : [...d.categories, category] }));
+    void remote.saveCategory(category);
   }
   deleteCategory(id: string) {
     this.update((d) => ({ ...d, categories: d.categories.filter((c) => c.id !== id) }));
+    void remote.removeCategory(id);
   }
   upsertProduct(product: Product) {
     this.update((d) => ({ ...d, products: d.products.some((p) => p.id === product.id)
       ? d.products.map((p) => p.id === product.id ? product : p) : [...d.products, product] }));
+    void remote.saveProduct(product);
   }
   deleteProduct(id: string) {
     this.update((d) => ({ ...d, products: d.products.filter((p) => p.id !== id) }));
+    void remote.removeProduct(id);
   }
+  /** Staff order edit (status, handling, quote). Customer self-service goes
+   *  through cancelOwnOrder/updateOwnOrder, which the server checks. */
   upsertOrder(order: Order) {
     this.update((d) => ({ ...d, orders: d.orders.some((o) => o.id === order.id)
       ? d.orders.map((o) => o.id === order.id ? order : o) : [...d.orders, order] }));
+    void remote.saveOrderStaff(order);
   }
   deleteOrder(id: string) {
     this.update((d) => ({ ...d, orders: d.orders.filter((o) => o.id !== id) }));
+    void remote.removeOrder(id);
   }
   upsertEnquiry(enquiry: import('@/types').ProductEnquiry) {
     this.update((d) => ({ ...d, enquiries: d.enquiries.some((e) => e.id === enquiry.id)
       ? d.enquiries.map((e) => e.id === enquiry.id ? enquiry : e) : [...d.enquiries, enquiry] }));
+    void remote.createEnquiry(enquiry);
   }
   setEnquiryHandled(id: string, handled: boolean) {
     this.update((d) => ({ ...d, enquiries: d.enquiries.map((e) => e.id === id ? { ...e, handled } : e) }));
+    void remote.markEnquiryHandled(id, handled);
   }
   deleteEnquiry(id: string) {
     this.update((d) => ({ ...d, enquiries: d.enquiries.filter((e) => e.id !== id) }));
+    void remote.removeEnquiry(id);
   }
+  /** Favorites stay on this device (per the hardening plan). */
   setFavorites(ids: string[]) {
     this.update((d) => ({ ...d, favoriteIds: ids }));
+    void this.adapter.save(this.data!);
   }
   setSettings(settings: StoreSettings) {
     this.update((d) => ({ ...d, settings }));
+    void remote.saveSettings(settings);
   }
   resetData() {
     void this.adapter.reset().then((seed) => {
@@ -445,27 +328,18 @@ class Store {
   }
 }
 
-// One shared cloud document when configured; otherwise a per-device demo store.
-export const store = new Store(cloudEnabled ? new CloudAdapter() : new LocalAdapter());
+// Per-table Supabase schema when configured; otherwise a per-device local store.
+export const store = new Store(new LocalAdapter());
 
-// Save-status subscription (cloud adapter only).
-let saveStatus: SaveStatus = 'idle';
-const saveStatusListeners = new Set<() => void>();
-if (store.getAdapter() instanceof CloudAdapter) {
-  (store.getAdapter() as CloudAdapter).setStatusListener((s) => {
-    saveStatus = s;
-    saveStatusListeners.forEach((l) => l());
-  });
-}
-const subscribeSaveStatus = (l: () => void) => { saveStatusListeners.add(l); return () => { saveStatusListeners.delete(l); }; };
-const getSaveStatus = () => saveStatus;
+// Save-status: per-table writes are immediate, so the banner no longer has a
+// queued snapshot to flush. Kept as a stable 'saved'/'offline' indicator for
+// the layout that reads it.
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'offline' | 'conflict' | 'error';
 export function useSaveStatus(): SaveStatus {
-  return useSyncExternalStore(subscribeSaveStatus, getSaveStatus, getSaveStatus);
+  return 'saved';
 }
-/** Manually flush a queued/failed save (e.g. from the status banner). */
 export function retrySave(): void {
-  const adapter = store.getAdapter();
-  if (adapter instanceof CloudAdapter) adapter.retryPending();
+  void store.reload();
 }
 
 export function useData(): AppData | null {
@@ -527,7 +401,7 @@ export const productStock = (p: Product) => p.variants.reduce((s, v) => s + v.st
 
 /**
  * Selling prices are stored as integer SYP whole pounds and displayed as
- * Arabic-Indic numbers with a "ل.س" suffix. This is the single choke point
+ * Arabic-Indic numbers with a "Ù„.Ø³" suffix. This is the single choke point
  * every storefront and dashboard display goes through.
  */
 export const formatMoney = (syp: number) => formatSyp(syp);

@@ -61,9 +61,16 @@ const setState = (next: AuthState) => {
   sessionCache = nextSession;
   emit();
   if (changed) sessionListeners.forEach((l) => l());
+  authListeners.forEach((cb) => cb(next.ready, next.user));
 };
 
 const sessionListeners = new Set<() => void>();
+const authListeners = new Set<(ready: boolean, user: User | null) => void>();
+/** Subscribe to auth state changes (sign in/out, profile refresh). */
+export function subscribeAuth(cb: (ready: boolean, user: User | null) => void): () => void {
+  authListeners.add(cb);
+  return () => { authListeners.delete(cb); };
+}
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 const snapshot = () => state;
 const subscribeSession = (l: () => void) => { sessionListeners.add(l); return () => { sessionListeners.delete(l); }; };

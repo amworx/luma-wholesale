@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useData, useSession, useCurrentUser, store, formatMoney } from '@/data/store';
 import { updateOwnProfile } from '@/data/auth';
+import { cancelOwnOrder, updateOwnOrder } from '@/data/remoteAdapter';
 import { exportReportPdf, printReport } from '@/data/exportPdf';
 import { canCustomerModify, editWindowHoursLeft } from '@/data/orderWindow';
 import { EmptyState } from '@/components/ui/Common';
@@ -219,18 +220,17 @@ export function AccountPage() {
             <OrderCard
               key={o.id} order={o} expanded={expanded === o.id}
               onToggle={() => setExpanded(expanded === o.id ? null : o.id)}
-              onRollback={(order) => {
-                store.upsertOrder({ ...order, status: 'cancelled', updatedAt: new Date().toISOString() });
+              onRollback={async (order) => {
+                const res = await cancelOwnOrder(order.id);
+                if (!res.ok) { toast.show(res.error || 'تعذّر إلغاء الطلب', 'error'); return; }
+                await store.reload();
                 toast.show('تم إلغاء الطلب. يمكنك إعادة تقديمه من السلة.', 'success');
               }}
-              onEdit={(order, qtyById) => {
-                const lines = order.lines.map((l) => {
-                  const q = qtyById[l.variantId];
-                  return q === undefined ? l : { ...l, quantity: q, lineTotal: l.unitPrice * q };
-                });
-                const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
-                const total = subtotal + order.shippingFee - order.discount;
-                store.upsertOrder({ ...order, lines, subtotal, total, updatedAt: new Date().toISOString() });
+              onEdit={async (order, qtyById) => {
+                const items = order.lines.map((l) => ({ variantId: l.variantId, quantity: qtyById[l.variantId] ?? l.quantity }));
+                const res = await updateOwnOrder(order.id, items);
+                if (!res.ok) { toast.show(res.error || 'تعذّر حفظ تعديلات الطلب', 'error'); return; }
+                await store.reload();
                 toast.show('تم حفظ تعديلات الطلب', 'success');
               }}
             />
