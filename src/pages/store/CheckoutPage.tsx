@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { MapPin, CheckCircle2, FileText, Printer, PackageCheck, FileDown, Clock, UserPlus, LogIn, ShoppingCart } from 'lucide-react';
-import { useData, useSession, store, formatMoney } from '@/data/store';
+import { useData, useSession, formatMoney } from '@/data/store';
+import { placeOrderRemote } from '@/data/orders';
 import { useCart } from '@/state/CartContext';
 import { useToast } from '@/components/ui/Toast';
 import { LocationPicker, type PickedLocation } from '@/components/store/LocationPicker';
@@ -26,6 +27,7 @@ export function CheckoutPage() {
   const [placed, setPlaced] = useState<Order | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingAddress, setPendingAddress] = useState<ShippingAddress | null>(null);
+  const [busy, setBusy] = useState(false);
   const set = (k: keyof ShippingAddress, v: string) => setAddress((a) => ({ ...a, [k]: v }));
 
   // The map is optional: only pass a value once both coordinates exist.
@@ -73,7 +75,9 @@ export function CheckoutPage() {
   };
 
   // Second step: only runs after the customer completes the swipe.
-  const placeOrder = () => {
+  // Prices and totals are computed by the database function place_order; the
+  // client sends only variant ids and quantities, never a price.
+  const placeOrder = async () => {
     // Backstop: a visitor must never be able to create an order, even if the
     // form was reached from a stale tab or the session changed mid-flow.
     if (!session) {
@@ -82,27 +86,21 @@ export function CheckoutPage() {
       return;
     }
     const cleanAddress = pendingAddress;
-    if (!cleanAddress) return;
+    if (!cleanAddress || busy) return;
     setAddress(cleanAddress);
-    const orderNumber = `LM-${1000 + data.orders.length + 1}`;
-    const order: Order = {
-      id: `o-${Date.now()}`, orderNumber,
-      customerId: session?.userId || null,
-      customerName: cleanAddress.fullName, customerPhone: cleanAddress.phone,
-      lines: details.map(({ line, p, v, price }) => ({
-        productId: p.id, variantId: v.id, productNameAr: p.nameAr, variantNameAr: v.nameAr,
-        image: p.images[0], unitPrice: price, quantity: line.quantity, lineTotal: price * line.quantity,
-        sku: v.sku, priceTier: line.tierLabel, currency: data.settings.currency, exchangeRate: data.settings.exchangeRate,
-      })),
-      subtotal, shippingFee: shipping, discount: 0, total,
-      status: 'new', paymentMethod: 'pending', address: cleanAddress,
-      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), notes: cleanAddress.notes,
-      handledBy: '', handlingNotes: '', quotedTotal: null, handledAt: '',
-    };
-    // No stock decrement and no payment here: the sales team handles the rest manually.
-    store.upsertOrder(order);
+    setBusy(true);
+    const res = await placeOrderRemote(
+      cleanAddress,
+      priced.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
+    );
+    setBusy(false);
+    setConfirmOpen(false);
+    if (!res.ok) {
+      toast.show(res.error, 'error');
+      return;
+    }
     clear();
-    setPlaced(order);
+    setPlaced(res.order);
     toast.show('تم إرسال طلب الشراء إلى فريق المبيعات', 'success');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
