@@ -13,8 +13,9 @@ export function ListingPage({ variant }: { variant: 'all' | 'category' | 'search
   const query = (params.get('q') || '').trim();
 
   const [sort, setSort] = useState('featured');
-  // Prices are SYP whole pounds; the slider covers the catalog in 100,000 steps.
-  const [maxPrice, setMaxPrice] = useState(6000000);
+  // Prices are new-pound whole units (redenominated); the slider covers the
+  // catalog in 500-pound steps.
+  const [maxPrice, setMaxPrice] = useState(15000);
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [showAllBrands, setShowAllBrands] = useState(false);
@@ -92,7 +93,7 @@ export function ListingPage({ variant }: { variant: 'all' | 'category' | 'search
   }, [data, variant, categoryId, query, childCategories, activeSubId, sort, maxPrice, onlyAvailable, selectedBrands]);
 
   const resetFilters = () => {
-    setMaxPrice(6000000);
+    setMaxPrice(15000);
     setOnlyAvailable(false);
     setSelectedBrands([]);
     setShowAllBrands(false);
@@ -153,19 +154,19 @@ export function ListingPage({ variant }: { variant: 'all' | 'category' | 'search
       <div className="lf-group">
         <div className="lf-group-head">
           <span>السعر الأقصى</span>
-          <span className="lf-value">{maxPrice >= 6000000 ? 'بدون حد' : formatMoney(maxPrice)}</span>
+          <span className="lf-value">{maxPrice >= 15000 ? 'بدون حد' : formatMoney(maxPrice)}</span>
         </div>
         <input
           className="lf-range"
           type="range"
-          min={100000}
-          max={6000000}
-          step={100000}
+          min={500}
+          max={15000}
+          step={500}
           value={maxPrice}
           onChange={(e) => setMaxPrice(Number(e.target.value))}
           aria-label="السعر الأقصى"
         />
-        <div className="lf-range-ends muted"><span>{formatMoney(100000)}</span><span>{formatMoney(6000000)}</span></div>
+        <div className="lf-range-ends muted"><span>{formatMoney(500)}</span><span>{formatMoney(15000)}</span></div>
       </div>
 
       <div className="lf-group lf-available">

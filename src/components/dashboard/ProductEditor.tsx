@@ -15,7 +15,7 @@ const emptyVariant = (): ProductVariant => ({
 const emptyProduct = (categoryId: string): Product => ({
   id: `p-${Date.now()}`, nameAr: '', nameEn: '', descriptionAr: '', shortDescriptionAr: '',
   categoryId, brand: '', tags: [], images: [assetUrl('images/lipstick-velvet.svg')],
-  variants: [emptyVariant()], shipping: 'standard', shippingFee: 120000, freeShippingOver: 1500000,
+  variants: [emptyVariant()], shipping: 'standard', shippingFee: 1200, freeShippingOver: 15000,
   isFeatured: false, isNew: true, isActive: true, rating: 5, reviewCount: 0,
   createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
 });

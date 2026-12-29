@@ -22,7 +22,7 @@ import { supabase } from './cloud';
 import type { AppData, Category, CustomerGroup, Order, OrderLine, PriceRule, Product, ProductEnquiry, ProductVariant, StoreSettings, User } from '@/types';
 
 const CURRENCY = 'SYP';
-const DEFAULT_RATE = 15000;
+const DEFAULT_RATE = 135;
 
 // ---- row -> app shapes ----
 
@@ -186,7 +186,7 @@ export async function loadAppData(): Promise<AppData | null> {
     currencyPosition: (s.currency_position as StoreSettings['currencyPosition']) || 'after',
     exchangeRate: num(s.exchange_rate, DEFAULT_RATE),
     defaultWholesalePct: num(s.default_wholesale_pct, 10),
-    freeShippingOver: num(s.free_shipping_over, 1500000), defaultShippingFee: num(s.default_shipping_fee, 120000),
+    freeShippingOver: num(s.free_shipping_over, 15000), defaultShippingFee: num(s.default_shipping_fee, 1200),
     contactPhone: String(s.contact_phone ?? ''), contactEmail: String(s.contact_email ?? ''),
     addressAr: String(s.address_ar ?? ''), instagram: String(s.instagram ?? ''),
     whatsapp: String(s.whatsapp ?? ''), maintenanceMode: Boolean(s.maintenance_mode),
