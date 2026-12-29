@@ -27,25 +27,25 @@ function sampleOrder(overrides: Partial<Order> = {}): Order {
   } as Order;
 }
 
-test('model carries all customer fields with USD money', () => {
+test('model carries all customer fields with SYP money', () => {
   const m = buildReportModel(sampleOrder(), 'لمسة');
   assert.equal(m.storeName, 'لمسة');
   assert.equal(m.orderNumber, 'LM-2000');
   assert.equal(m.fields.find((f) => f.label === 'العميل')?.value, 'محمد شناق');
   assert.equal(m.fields.find((f) => f.label === 'الهاتف')?.ltr, true);
-  assert.equal(m.totals[0].value, '$24.03');
-  assert.equal(m.totals[2].value, '$32.03');
+  assert.equal(m.totals[0].value, '٢٬٤٠٣ ل.س');
+  assert.equal(m.totals[2].value, '٣٬٢٠٣ ل.س');
 });
 
 test('model maps table columns and lines', () => {
   const m = buildReportModel(sampleOrder(), 'لمسة');
   assert.deepEqual(m.columns, ['المنتج', 'الوصف', 'الكمية', 'سعر الوحدة', 'المجموع']);
-  assert.deepEqual(m.lines[0], ['أحمر شفاه مخملي', 'أحمر كرزي', '3', '$8.01', '$24.03']);
+  assert.deepEqual(m.lines[0], ['أحمر شفاه مخملي', 'أحمر كرزي', '3', '٨٠١ ل.س', '٢٬٤٠٣ ل.س']);
 });
 
 test('quoted total and difference appear when set', () => {
   const m = buildReportModel(sampleOrder({ quotedTotal: 3000 }), 'لمسة');
-  assert.equal(m.finalValue, '$30.00');
+  assert.equal(m.finalValue, '٣٬٠٠٠ ل.س');
   assert.match(m.difference || '', /الفرق عن الإجمالي التقديري/);
 });
 

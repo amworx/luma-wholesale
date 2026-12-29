@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { AppData, Session, User, Category, Product, Order, StoreSettings } from '@/types';
 import { createSeedData } from './seed';
 import { cloudEnabled, fetchCloud, saveCloud, subscribeCloud, type CloudRow } from './cloud';
+import { formatSyp, formatUsd as formatUsdMoney, legacyUsdCentsToSyp } from './money';
 
 // v2 key is kept deliberately: we migrate old data in place so the client's
 // edits (store name, users, settings, orders) survive app updates.
@@ -90,7 +91,57 @@ function migrateData(parsed: AppData): AppData {
       : p
   );
   parsed.settings = { ...seed.settings, ...parsed.settings };
-  parsed.version = 5;
+  // v6: currency split. Old data stored USD cents in every price field; the
+  // selling prices are now SYP whole pounds. Convert once, preserving the
+  // owner's own prices, using the reference rate they saved (or the seed's).
+  // Cost prices stay USD cents and are deliberately untouched.
+  if ((parsed.version || 0) < 6) {
+    const rate = Number(parsed.settings.exchangeRate) > 0 ? parsed.settings.exchangeRate : seed.settings.exchangeRate;
+    parsed.products = (parsed.products || []).map((p) => ({
+      ...p,
+      shippingFee: legacyUsdCentsToSyp(p.shippingFee || 0, rate),
+      freeShippingOver: p.freeShippingOver === null || p.freeShippingOver === undefined
+        ? null : legacyUsdCentsToSyp(p.freeShippingOver, rate),
+      variants: (p.variants || []).map((v) => ({
+        ...v,
+        retailPrice: legacyUsdCentsToSyp(v.retailPrice || 0, rate),
+        salePrice: v.salePrice === null || v.salePrice === undefined ? null : legacyUsdCentsToSyp(v.salePrice, rate),
+      })),
+    }));
+    parsed.orders = (parsed.orders || []).map((o) => ({
+      ...o,
+      subtotal: legacyUsdCentsToSyp(o.subtotal || 0, rate),
+      shippingFee: legacyUsdCentsToSyp(o.shippingFee || 0, rate),
+      discount: legacyUsdCentsToSyp(o.discount || 0, rate),
+      total: legacyUsdCentsToSyp(o.total || 0, rate),
+      quotedTotal: o.quotedTotal === null || o.quotedTotal === undefined ? null : legacyUsdCentsToSyp(o.quotedTotal, rate),
+      lines: (o.lines || []).map((l) => ({
+        ...l,
+        unitPrice: legacyUsdCentsToSyp(l.unitPrice || 0, rate),
+        lineTotal: legacyUsdCentsToSyp(l.lineTotal || 0, rate),
+        currency: 'SYP',
+        exchangeRate: rate,
+      })),
+    }));
+    parsed.priceRules = (parsed.priceRules || []).map((r) => ({
+      ...r,
+      price: r.price === null || r.price === undefined ? null : legacyUsdCentsToSyp(r.price, rate),
+    }));
+    parsed.settings.freeShippingOver = legacyUsdCentsToSyp(parsed.settings.freeShippingOver || 0, rate);
+    parsed.settings.defaultShippingFee = legacyUsdCentsToSyp(parsed.settings.defaultShippingFee || 0, rate);
+    parsed.settings.exchangeRate = rate;
+  }
+  parsed.settings.exchangeRate = Number(parsed.settings.exchangeRate) > 0
+    ? parsed.settings.exchangeRate : seed.settings.exchangeRate;
+  parsed.settings.currency = 'SYP';
+  parsed.settings.currencySymbol = 'ل.س';
+  // Drop pre-SYP marketing copy (dollar mentions) so dealers never see USD again.
+  if (Array.isArray(parsed.settings.announcementsAr)) {
+    parsed.settings.announcementsAr = parsed.settings.announcementsAr
+      .filter((a) => !a.includes('دولار') && !a.includes('$'))
+      .concat(seed.settings.announcementsAr.filter((a) => !parsed.settings.announcementsAr.includes(a)));
+  }
+  parsed.version = 6;
   return parsed;
 }
 
@@ -528,8 +579,12 @@ export function categoryProductScope(data: AppData, id: string): string[] {
 export const effectivePrice = (v: { retailPrice: number; salePrice: number | null }) => v.salePrice ?? v.retailPrice;
 export const productMinPrice = (p: Product) => Math.min(...p.variants.map(effectivePrice));
 export const productStock = (p: Product) => p.variants.reduce((s, v) => s + v.stock, 0);
-/** Format US cents as USD. Symbol placement follows the store setting. */
-export const formatMoney = (cents: number, symbol = '$', position: 'before' | 'after' = 'before') => {
-  const amount = (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return position === 'before' ? `${symbol}${amount}` : `${amount} ${symbol}`;
-};
+
+/**
+ * Selling prices are stored as integer SYP whole pounds and displayed as
+ * Arabic-Indic numbers with a "ل.س" suffix. This is the single choke point
+ * every storefront and dashboard display goes through.
+ */
+export const formatMoney = (syp: number) => formatSyp(syp);
+/** Purchase cost is stored as integer USD cents. Used in the dashboard only. */
+export const formatUsd = (cents: number) => formatUsdMoney(cents);

@@ -1,9 +1,9 @@
 import type { Order } from '@/types';
+import { formatSyp } from './money';
 
 // Kept pure (no import from store.ts) so this module is unit-testable under
-// the Node runner. USD formatting is fixed for this demo.
-const formatMoney = (cents: number) =>
-  `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// the Node runner. Selling prices are SYP whole pounds.
+const formatMoney = (syp: number) => formatSyp(syp);
 
 /**
  * The single source of truth for order-report CONTENT.

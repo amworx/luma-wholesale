@@ -4,7 +4,8 @@
  * Priority: individual customer > customer group > default wholesale.
  * Within a tier, the most specific rule wins (variant > product > all), then
  * the highest minQty the cart quantity satisfies. Effective dates are
- * inclusive. All prices are US cents.
+ * inclusive. All prices here are SYP whole pounds; this resolver is
+ * currency-agnostic integer arithmetic.
  *
  * If no rule matches, a genuine wholesale fallback applies: the configured
  * default discount off the retail/sale price. It never silently returns the
@@ -14,8 +15,8 @@
 import type { AppData, CustomerGroup, PriceRule, ProductVariant, User } from '@/types';
 
 export interface PriceResult {
-  unitPrice: number;       // US cents
-  basePrice: number;       // retail/sale price before rules
+  unitPrice: number;       // SYP whole pounds
+  basePrice: number;       // retail/sale price before rules (SYP)
   rule: PriceRule | null;  // winning rule, null = wholesale fallback
   tierLabel: string;       // Arabic label for the applied tier
   source: 'customer' | 'group' | 'default' | 'wholesale' | 'base';

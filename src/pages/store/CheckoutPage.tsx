@@ -92,7 +92,7 @@ export function CheckoutPage() {
       lines: details.map(({ line, p, v, price }) => ({
         productId: p.id, variantId: v.id, productNameAr: p.nameAr, variantNameAr: v.nameAr,
         image: p.images[0], unitPrice: price, quantity: line.quantity, lineTotal: price * line.quantity,
-        sku: v.sku, priceTier: line.tierLabel, currency: data.settings.currency,
+        sku: v.sku, priceTier: line.tierLabel, currency: data.settings.currency, exchangeRate: data.settings.exchangeRate,
       })),
       subtotal, shippingFee: shipping, discount: 0, total,
       status: 'new', paymentMethod: 'pending', address: cleanAddress,

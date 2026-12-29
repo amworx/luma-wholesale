@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Package, AlertTriangle, ShoppingCart, TrendingUp, ArrowLeft } from 'lucide-react';
-import { useData, productStock, formatMoney } from '@/data/store';
+import { useData, productStock, formatMoney, formatUsd } from '@/data/store';
+import { usdCentsToSyp } from '@/data/money';
 import { StatCard } from '@/components/ui/Common';
 
 export function SalesOverview() {
@@ -41,7 +42,7 @@ export function SalesOverview() {
         <div className="card card-pad">
           <h3 style={{ fontSize: 17, marginBottom: 16 }}>ملخص سريع</h3>
           <div style={{ display: 'grid', gap: 16 }}>
-            <div className="row-between"><span className="muted">قيمة المخزون (التكلفة)</span><strong style={{ color: 'var(--plum-700)' }}>{formatMoney(inventoryValue)}</strong></div>
+            <div className="row-between"><span className="muted">قيمة المخزون (التكلفة)</span><strong style={{ color: 'var(--plum-700)' }}>{formatUsd(inventoryValue)} · {formatMoney(usdCentsToSyp(inventoryValue, data.settings.exchangeRate))}</strong></div>
             <div className="row-between"><span className="muted">الفئات النشطة</span><strong>{data.categories.filter((c) => c.active).length}</strong></div>
             <div className="row-between"><span className="muted">إجمالي الطلبات</span><strong>{data.orders.length}</strong></div>
             <div className="row-between"><span className="muted">استفسارات جديدة</span><strong>{openEnquiries}</strong></div>

@@ -1,5 +1,13 @@
 // Core domain types for the Luma wholesale demo store.
-// All money values are stored as integer minor units (US cents) to avoid float drift.
+//
+// Currency model (Syria):
+//  - Selling prices (retail/sale, wholesale rules, order totals, shipping) are
+//    stored as integer SYRIAN POUNDS (SYP, whole units — the pound has no
+//    meaningful minor unit in dealer practice).
+//  - Purchase cost is stored as integer US CENTS, because goods are bought in
+//    USD. Cost is converted to SYP only for display, via settings.exchangeRate.
+//  - Exchange rate is a manually-set reference rate (SYP per 1 USD) in settings,
+//    because the SYP price of a dollar moves every day. Nothing is auto-updated.
 
 export type Role = 'admin' | 'sales' | 'customer';
 
@@ -44,9 +52,9 @@ export interface ProductVariant {
   nameAr: string; // e.g. "عاجي 01", "50 مل"
   sku: string;
   barcode: string;
-  costPrice: number; // US cents
-  retailPrice: number; // US cents
-  salePrice: number | null; // US cents, null = no sale
+  costPrice: number; // USD cents (purchase cost, paid in USD)
+  retailPrice: number; // SYP whole pounds (selling price)
+  salePrice: number | null; // SYP whole pounds, null = no sale
   stock: number;
   lowStockThreshold: number;
   weightGrams: number;
@@ -71,8 +79,8 @@ export interface Product {
   images: string[]; // data URLs or remote URLs
   variants: ProductVariant[];
   shipping: ShippingType;
-  shippingFee: number; // US cents
-  freeShippingOver: number | null; // US cents
+  shippingFee: number; // SYP whole pounds
+  freeShippingOver: number | null; // SYP whole pounds
   isFeatured: boolean;
   isNew: boolean;
   isActive: boolean;
@@ -92,12 +100,13 @@ export interface OrderLine {
   productNameAr: string;
   variantNameAr: string;
   image: string;
-  unitPrice: number; // US cents, price snapshot at submission
+  unitPrice: number; // SYP whole pounds, price snapshot at submission
   quantity: number;
-  lineTotal: number; // US cents
+  lineTotal: number; // SYP whole pounds
   sku: string;              // snapshot for the sales report
   priceTier: string;        // applied pricing tier label
-  currency: string;         // snapshot: USD
+  currency: string;         // snapshot: SYP
+  exchangeRate: number;     // SYP per 1 USD at submission (for accounting)
 }
 
 export interface ShippingAddress {
@@ -137,7 +146,7 @@ export interface Order {
   // Sales-side handling fields (manual, after the order report is received).
   handledBy: string;      // salesperson name
   handlingNotes: string;  // internal notes
-  quotedTotal: number | null; // US cents, final quoted price after sales review
+  quotedTotal: number | null; // SYP whole pounds, final quoted price after sales review
   handledAt: string;
   createdAt: string;
   updatedAt: string;
@@ -176,7 +185,7 @@ export interface PriceRule {
   productId: string | null; // null = applies to all products
   variantId: string | null; // null = applies to all variants of the product
   minQty: number;           // quantity tier threshold
-  price: number | null;     // fixed US cents; null = use discountPct off retail
+  price: number | null;     // fixed SYP whole pounds; null = use discountPct off retail
   discountPct: number;      // 0-100 percentage off retail when price is null
   validFrom: string | null; // ISO date, null = no start bound
   validTo: string | null;   // ISO date, null = no end bound
@@ -188,12 +197,14 @@ export interface StoreSettings {
   storeNameAr: string;
   storeNameEn: string;
   taglineAr: string;
-  currency: string;              // USD
-  currencySymbol: string;        // $
+  currency: string;              // SYP — all selling prices
+  currencySymbol: string;        // ل.س
   currencyPosition: 'before' | 'after';
+  /** SYP per 1 USD. Manually set by the owner; used only to show USD costs in SYP. */
+  exchangeRate: number;
   defaultWholesalePct: number;   // fallback discount when no price rule matches
-  freeShippingOver: number;
-  defaultShippingFee: number;
+  freeShippingOver: number;      // SYP whole pounds
+  defaultShippingFee: number;    // SYP whole pounds
   contactPhone: string;
   contactEmail: string;
   addressAr: string;

@@ -19,7 +19,7 @@ const order = (id: string, lines: [string, number][], createdAt: string, status:
   id, orderNumber: id, customerId: 'c1', customerName: 'n', customerPhone: 'p',
   lines: lines.map(([pid, qty]) => ({ productId: pid, variantId: `v-${pid}`, productNameAr: pid,
     variantNameAr: 'v', image: '', unitPrice: 200, quantity: qty, lineTotal: qty * 200,
-    sku: pid, priceTier: 'default', currency: 'USD' })),
+    sku: pid, priceTier: 'default', currency: 'SYP', exchangeRate: 15000 })),
   subtotal: 0, shippingFee: 0, discount: 0, total: 0, status, paymentMethod: 'cod',
   address: {} as Order['address'], handledBy: '', handlingNotes: '', quotedTotal: null,
   handledAt: '', createdAt, updatedAt: createdAt, notes: '',

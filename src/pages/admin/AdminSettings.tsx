@@ -42,10 +42,14 @@ export function AdminSettings() {
         </div>
         <div className="card card-pad">
           <h3 style={{ fontSize: 17, marginBottom: 18 }}>الشحن والعملة</h3>
+          <p className="muted" style={{ fontSize: 13, marginBottom: 14, lineHeight: 1.8 }}>
+            أسعار البيع والطلبات تُعرض دائماً بالليرة السورية (ل.س) ولا تتغير مع سعر الصرف.
+            تكلفة الشراء تُدخل بالدولار (USD) وتُحوَّل للعرض في لوحة التحكم فقط، بناءً على سعر الصرف المرجعي أدناه.
+          </p>
           <div className="grid-3">
-            <div className="field"><label>رمز العملة</label><input className="input" value={f.currencySymbol} onChange={(e) => set('currencySymbol', e.target.value)} /></div>
-            <div className="field"><label>رسوم الشحن الافتراضية ($)</label><input className="input" type="number" value={f.defaultShippingFee / 100} onChange={(e) => set('defaultShippingFee', Number(e.target.value) * 100)} /></div>
-            <div className="field"><label>شحن مجاني فوق ($)</label><input className="input" type="number" value={f.freeShippingOver / 100} onChange={(e) => set('freeShippingOver', Number(e.target.value) * 100)} /></div>
+            <div className="field"><label>سعر الصرف المرجعي (ل.س / دولار)</label><input className="input" type="number" min={1} dir="ltr" value={f.exchangeRate} onChange={(e) => set('exchangeRate', Math.max(1, Math.round(Number(e.target.value)) || 1))} /><small className="muted" style={{ fontSize: 11 }}>يُحدَّث يدوياً كلما تغيّر سعر الدولار</small></div>
+            <div className="field"><label>رسوم الشحن الافتراضية (ل.س)</label><input className="input" type="number" min={0} dir="ltr" value={f.defaultShippingFee} onChange={(e) => set('defaultShippingFee', Math.round(Number(e.target.value)))} /></div>
+            <div className="field"><label>شحن مجاني فوق (ل.س)</label><input className="input" type="number" min={0} dir="ltr" value={f.freeShippingOver} onChange={(e) => set('freeShippingOver', Math.round(Number(e.target.value)))} /></div>
           </div>
         </div>
         <div className="card card-pad">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Trash2, Image as ImageIcon } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { useData, store, assetUrl } from '@/data/store';
+import { formatSyp, formatUsd } from '@/data/money';
 import { useToast } from '@/components/ui/Toast';
 import type { Product, ProductVariant, ShippingType } from '@/types';
 
@@ -14,7 +15,7 @@ const emptyVariant = (): ProductVariant => ({
 const emptyProduct = (categoryId: string): Product => ({
   id: `p-${Date.now()}`, nameAr: '', nameEn: '', descriptionAr: '', shortDescriptionAr: '',
   categoryId, brand: '', tags: [], images: [assetUrl('images/lipstick-velvet.svg')],
-  variants: [emptyVariant()], shipping: 'standard', shippingFee: 1500, freeShippingOver: 20000,
+  variants: [emptyVariant()], shipping: 'standard', shippingFee: 120000, freeShippingOver: 1500000,
   isFeatured: false, isNew: true, isActive: true, rating: 5, reviewCount: 0,
   createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
 });
@@ -100,9 +101,9 @@ export function ProductEditor({ open, onClose, productId, defaultCategory }: {
                 <div className="grid-4">
                   <div className="field"><label>الاسم *</label><input className="input" value={v.nameAr} onChange={(e) => updateVariant(idx, { nameAr: e.target.value })} placeholder="أحمر كرزي" /></div>
                   <div className="field"><label>SKU</label><input className="input" value={v.sku} onChange={(e) => updateVariant(idx, { sku: e.target.value })} placeholder="LM-01" /></div>
-                  <div className="field"><label>سعر التكلفة ($)</label><input className="input" type="number" min={0} value={v.costPrice / 100} onChange={(e) => updateVariant(idx, { costPrice: Number(e.target.value) * 100 })} /></div>
-                  <div className="field"><label>سعر البيع ($) *</label><input className="input" type="number" min={0} value={v.retailPrice / 100} onChange={(e) => updateVariant(idx, { retailPrice: Number(e.target.value) * 100 })} /></div>
-                  <div className="field"><label>سعر الخصم ($)</label><input className="input" type="number" min={0} value={v.salePrice === null ? '' : v.salePrice / 100} onChange={(e) => updateVariant(idx, { salePrice: e.target.value === '' ? null : Number(e.target.value) * 100 })} placeholder="اختياري" /></div>
+                  <div className="field"><label>سعر التكلفة (USD)</label><input className="input" type="number" min={0} step="0.01" dir="ltr" value={v.costPrice / 100} onChange={(e) => updateVariant(idx, { costPrice: Math.round(Number(e.target.value) * 100) })} /><small className="muted" style={{ fontSize: 11 }}>≈ {formatSyp(Math.round((v.costPrice / 100) * data.settings.exchangeRate))} بسعر {data.settings.exchangeRate.toLocaleString('en-US')} ل.س/دولار</small></div>
+                  <div className="field"><label>سعر البيع (ل.س) *</label><input className="input" type="number" min={0} dir="ltr" value={v.retailPrice} onChange={(e) => updateVariant(idx, { retailPrice: Math.round(Number(e.target.value)) })} /><small className="muted" style={{ fontSize: 11 }}>≈ {formatUsd(Math.round((v.retailPrice / data.settings.exchangeRate) * 100))}</small></div>
+                  <div className="field"><label>سعر الخصم (ل.س)</label><input className="input" type="number" min={0} dir="ltr" value={v.salePrice === null ? '' : v.salePrice} onChange={(e) => updateVariant(idx, { salePrice: e.target.value === '' ? null : Math.round(Number(e.target.value)) })} placeholder="اختياري" /></div>
                   <div className="field"><label>الكمية المتوفرة</label><input className="input" type="number" min={0} value={v.stock} onChange={(e) => updateVariant(idx, { stock: Number(e.target.value) })} /></div>
                   <div className="field"><label>حد التنبيه</label><input className="input" type="number" min={0} value={v.lowStockThreshold} onChange={(e) => updateVariant(idx, { lowStockThreshold: Number(e.target.value) })} /></div>
                   <div className="field"><label>اللون (Hex)</label><input className="input" type="color" value={v.colorHex || '#b3123f'} onChange={(e) => updateVariant(idx, { colorHex: e.target.value })} style={{ padding: 4, height: 42 }} /></div>
@@ -119,8 +120,8 @@ export function ProductEditor({ open, onClose, productId, defaultCategory }: {
             <div className="field"><label>نوع الشحن</label><select className="select" value={form.shipping} onChange={(e) => set('shipping', e.target.value as ShippingType)}>
               <option value="standard">عادي</option><option value="express">سريع</option><option value="free">مجاني</option><option value="local_pickup">استلام من المحل</option>
             </select></div>
-            <div className="field"><label>رسوم الشحن ($)</label><input className="input" type="number" min={0} value={form.shippingFee / 100} onChange={(e) => set('shippingFee', Number(e.target.value) * 100)} /></div>
-            <div className="field"><label>شحن مجاني فوق ($)</label><input className="input" type="number" min={0} value={(form.freeShippingOver || 0) / 100} onChange={(e) => set('freeShippingOver', Number(e.target.value) * 100)} /></div>
+            <div className="field"><label>رسوم الشحن (ل.س)</label><input className="input" type="number" min={0} dir="ltr" value={form.shippingFee} onChange={(e) => set('shippingFee', Math.round(Number(e.target.value)))} /></div>
+            <div className="field"><label>شحن مجاني فوق (ل.س)</label><input className="input" type="number" min={0} dir="ltr" value={form.freeShippingOver || 0} onChange={(e) => set('freeShippingOver', Math.round(Number(e.target.value)))} /></div>
           </div>
           <div className="row wrap" style={{ gap: 20, marginTop: 16 }}>
             {([['isActive', 'مفعل'], ['isFeatured', 'مميز'], ['isNew', 'جديد']] as const).map(([key, label]) => (

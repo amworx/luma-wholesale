@@ -13,7 +13,8 @@ export function ListingPage({ variant }: { variant: 'all' | 'category' | 'search
   const query = (params.get('q') || '').trim();
 
   const [sort, setSort] = useState('featured');
-  const [maxPrice, setMaxPrice] = useState(1000);
+  // Prices are SYP whole pounds; the slider covers the catalog in 100,000 steps.
+  const [maxPrice, setMaxPrice] = useState(6000000);
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [showAllBrands, setShowAllBrands] = useState(false);
@@ -70,7 +71,7 @@ export function ListingPage({ variant }: { variant: 'all' | 'category' | 'search
       list = list.filter((p) => direct.has(p.categoryId));
     }
 
-    list = list.filter((p) => productMinPrice(p) / 100 <= maxPrice);
+    list = list.filter((p) => productMinPrice(p) <= maxPrice);
     if (onlyAvailable) list = list.filter((p) => p.variants.some((v) => v.stock > 0));
 
     // Brand options reflect everything except the brand selection itself.
@@ -91,7 +92,7 @@ export function ListingPage({ variant }: { variant: 'all' | 'category' | 'search
   }, [data, variant, categoryId, query, childCategories, activeSubId, sort, maxPrice, onlyAvailable, selectedBrands]);
 
   const resetFilters = () => {
-    setMaxPrice(1000);
+    setMaxPrice(6000000);
     setOnlyAvailable(false);
     setSelectedBrands([]);
     setShowAllBrands(false);
@@ -152,19 +153,19 @@ export function ListingPage({ variant }: { variant: 'all' | 'category' | 'search
       <div className="lf-group">
         <div className="lf-group-head">
           <span>السعر الأقصى</span>
-          <span className="lf-value">{maxPrice >= 1000 ? 'بدون حد' : formatMoney(maxPrice * 100)}</span>
+          <span className="lf-value">{maxPrice >= 6000000 ? 'بدون حد' : formatMoney(maxPrice)}</span>
         </div>
         <input
           className="lf-range"
           type="range"
-          min={50}
-          max={1000}
-          step={10}
+          min={100000}
+          max={6000000}
+          step={100000}
           value={maxPrice}
           onChange={(e) => setMaxPrice(Number(e.target.value))}
           aria-label="السعر الأقصى"
         />
-        <div className="lf-range-ends muted"><span>{formatMoney(5000)}</span><span>{formatMoney(100000)}</span></div>
+        <div className="lf-range-ends muted"><span>{formatMoney(100000)}</span><span>{formatMoney(6000000)}</span></div>
       </div>
 
       <div className="lf-group lf-available">
