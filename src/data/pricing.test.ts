@@ -10,7 +10,7 @@ const variant: ProductVariant = {
 
 const group: CustomerGroup = { id: 'g1', nameAr: 'تجار الجملة', descriptionAr: '', active: true };
 const customer: User = {
-  id: 'u1', name: 'رنا', email: 'r@x.sy', password: 'x', role: 'customer', active: true,
+  id: 'u1', name: 'رنا', email: 'r@x.sy', role: 'customer', active: true,
   createdAt: '2026-01-01', avatarColor: '#000', customerGroupId: 'g1', accountStatus: 'active', companyName: '',
 };
 const settings = { defaultWholesalePct: 10 } as StoreSettings;

@@ -246,11 +246,10 @@ export const seedCustomerGroups: CustomerGroup[] = [
   { id: 'g-vip', nameAr: 'عملاء مميزون', descriptionAr: 'أفضل سعر للعملاء الدائمين', active: true },
 ];
 
-export const seedUsers: User[] = [
-  { id: 'u-admin', name: 'سامر الحسن', email: 'admin@luma.sy', password: 'admin123', role: 'admin', active: true, createdAt: now, avatarColor: '#7c1d4f', customerGroupId: null, accountStatus: 'active', companyName: '' },
-  { id: 'u-sales', name: 'محمد العلي', email: 'sales@luma.sy', password: 'sales123', role: 'sales', active: true, createdAt: now, avatarColor: '#4d8ba3', customerGroupId: null, accountStatus: 'active', companyName: '' },
-  { id: 'u-customer', name: 'رنا خالد', email: 'customer@example.com', password: 'customer123', role: 'customer', active: true, createdAt: now, avatarColor: '#c9953f', customerGroupId: 'g-wholesale', accountStatus: 'active', companyName: 'مستحضرات رنا' },
-];
+// No demo accounts and no stored passwords any more. Identity comes from
+// Supabase Auth: signing up creates a customer profile; staff roles are set in
+// the Supabase dashboard. The users list starts empty on a fresh dataset.
+export const seedUsers: User[] = [];
 
 /** Demo price rules. Reference data only; not financially authoritative. */
 export const seedPriceRules: PriceRule[] = [

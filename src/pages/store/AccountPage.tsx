@@ -6,14 +6,15 @@ import {
   Boxes, BadgeCheck, FileText, Home, AlertCircle, FileDown, Printer,
   Sparkles, Zap, Heart, ArrowLeft, Building2, LayoutDashboard,
 } from 'lucide-react';
-import { useData, useSession, store, formatMoney } from '@/data/store';
+import { useData, useSession, useCurrentUser, store, formatMoney } from '@/data/store';
+import { updateOwnProfile } from '@/data/auth';
 import { exportReportPdf, printReport } from '@/data/exportPdf';
 import { canCustomerModify, editWindowHoursLeft } from '@/data/orderWindow';
 import { EmptyState } from '@/components/ui/Common';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { ShareButton } from '@/components/ui/ShareButton';
 import { useToast } from '@/components/ui/Toast';
-import type { Order, OrderStatus, User } from '@/types';
+import type { Order, OrderStatus } from '@/types';
 
 const statusMeta: Record<OrderStatus, { label: string; cls: string; step: number }> = {
   new: { label: 'جديد', cls: 'badge-info', step: 1 },
@@ -38,6 +39,7 @@ const TAB_IDS: Tab[] = ['overview', 'orders', 'settings'];
 export function AccountPage() {
   const data = useData();
   const session = useSession();
+  const currentUser = useCurrentUser();
   const navigate = useNavigate();
   const toast = useToast();
   // The tab lives in the URL so links can land directly on it
@@ -48,13 +50,13 @@ export function AccountPage() {
   const setTab = (next: Tab) => setParams(next === 'overview' ? {} : { tab: next }, { replace: true });
   const [expanded, setExpanded] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<{ name: string; email: string; password: string }>({ name: '', email: '', password: '' });
+  const [form, setForm] = useState<{ name: string; companyName: string }>({ name: '', companyName: '' });
 
   const myOrders = useMemo(
     () => (data && session ? data.orders.filter((o) => o.customerId === session.userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : []),
     [data, session]
   );
-  const me = data?.users.find((u) => u.id === session?.userId);
+  const me = currentUser;
 
   const stats = useMemo(() => {
     const active = myOrders.filter((o) => o.status !== 'cancelled' && o.status !== 'returned');
@@ -71,19 +73,15 @@ export function AccountPage() {
   }
 
   const startEdit = () => {
-    setForm({ name: session.name, email: me?.email || '', password: me?.password || '' });
+    setForm({ name: session.name, companyName: me?.companyName || '' });
     setEditing(true);
   };
-  const saveProfile = () => {
-    if (!form.name.trim() || !form.email.trim() || !form.password.trim()) {
-      toast.show('أكمل الاسم والبريد وكلمة المرور', 'error'); return;
+  const saveProfile = async () => {
+    if (!form.name.trim()) {
+      toast.show('أدخل الاسم', 'error'); return;
     }
-    if (data.users.some((u) => u.email.toLowerCase() === form.email.toLowerCase() && u.id !== session.userId)) {
-      toast.show('البريد مستخدم بالفعل', 'error'); return;
-    }
-    const updated: User = { ...me!, name: form.name.trim(), email: form.email.trim(), password: form.password };
-    store.upsertUser(updated);
-    store.setSession({ userId: session.userId, role: session.role, name: updated.name });
+    const res = await updateOwnProfile({ name: form.name.trim(), companyName: form.companyName.trim() });
+    if (!res.ok) { toast.show(res.error || 'تعذّر حفظ البيانات', 'error'); return; }
     setEditing(false);
     toast.show('تم حفظ بيانات الحساب', 'success');
   };
@@ -244,14 +242,14 @@ export function AccountPage() {
         <div className="profile-body">
           <div className="card card-pad profile-settings">
             <div className="row-between wrap" style={{ marginBottom: 20 }}>
-              <div><h3 style={{ fontSize: 18 }}>بيانات الحساب</h3><p className="muted" style={{ fontSize: 12, marginTop: 3 }}>حدّث معلوماتك الشخصية وكلمة المرور.</p></div>
+              <div><h3 style={{ fontSize: 18 }}>بيانات الحساب</h3><p className="muted" style={{ fontSize: 12, marginTop: 3 }}>حدّث معلوماتك الشخصية.</p></div>
               {!editing && <button className="btn btn-primary btn-sm" onClick={startEdit}><Pencil size={15} /> تعديل</button>}
             </div>
             {editing ? (
               <div className="profile-form">
                 <div className="field"><label>الاسم الكامل</label><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-                <div className="field"><label>البريد الإلكتروني</label><input className="input" type="email" dir="ltr" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-                <div className="field"><label>كلمة المرور</label><input className="input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></div>
+                <div className="field"><label>اسم الجهة / الشركة</label><input className="input" value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} placeholder="صيدلية، مركز تجميل، متجر..." /></div>
+                <p className="muted" style={{ fontSize: 11 }}>البريد الإلكتروني وكلمة المرور يُداران عبر حساب Supabase Auth ولا يُعدَّلان من هنا.</p>
                 <div className="row" style={{ gap: 8, marginTop: 6 }}>
                   <button className="btn btn-primary" onClick={saveProfile}><Save size={16} /> حفظ التغييرات</button>
                   <button className="btn btn-outline" onClick={() => setEditing(false)}><X size={16} /> إلغاء</button>

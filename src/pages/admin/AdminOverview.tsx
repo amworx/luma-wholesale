@@ -1,15 +1,19 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingCart, Users, Package, Wallet, ArrowLeft, TrendingUp, AlertTriangle } from 'lucide-react';
 import { useData, formatMoney } from '@/data/store';
+import { useProfiles, refreshProfiles } from '@/data/auth';
 import { StatCard } from '@/components/ui/Common';
 
 export function AdminOverview() {
   const data = useData();
+  const profiles = useProfiles();
+  useEffect(() => { void refreshProfiles(); }, []);
   if (!data) return null;
   const revenue = data.orders.filter((o) => o.status !== 'cancelled' && o.status !== 'returned').reduce((s, o) => s + o.total, 0);
   const newOrders = data.orders.filter((o) => o.status === 'new').length;
   const lowStock = data.products.filter((p) => p.variants.some((v) => v.stock <= v.lowStockThreshold)).length;
-  const customers = data.users.filter((u) => u.role === 'customer').length;
+  const customers = profiles.filter((u) => u.role === 'customer').length;
   const openEnquiries = data.enquiries.filter((e) => !e.handled).length;
 
   const topProducts = [...data.products].sort((a, b) => b.reviewCount - a.reviewCount).slice(0, 5);

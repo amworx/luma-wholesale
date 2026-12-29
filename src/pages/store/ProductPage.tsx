@@ -5,7 +5,7 @@ import {
   ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCw, Share2, X, Maximize2,
   MessageSquareText, Send, Tag,
 } from 'lucide-react';
-import { useData, useSession, store, formatMoney } from '@/data/store';
+import { useData, useSession, useCurrentUser, store, formatMoney } from '@/data/store';
 import { checkQuantity, resolveUnitPrice } from '@/data/pricing';
 import { useCart } from '@/state/CartContext';
 import { useFavorites } from '@/state/FavoritesContext';
@@ -22,6 +22,7 @@ export function ProductPage() {
   const { id } = useParams();
   const data = useData();
   const session = useSession();
+  const currentUser = useCurrentUser();
   const { add } = useCart();
   const favorites = useFavorites();
   const toast = useToast();
@@ -105,7 +106,7 @@ export function ProductPage() {
   }
 
   const activeVariant = product.variants.find((v) => v.id === variantId) || product.variants[0];
-  const customer = session ? data.users.find((u) => u.id === session.userId) || null : null;
+  const customer = currentUser;
   const priceSource = resolveUnitPrice(data, activeVariant, product.id, qty, customer);
   const price = priceSource.unitPrice;
   const related = data.products.filter((p) => p.categoryId === product.categoryId && p.id !== product.id).slice(0, 5);

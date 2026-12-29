@@ -17,12 +17,12 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  password: string; // demo only, plaintext local; replace with real auth for production
+  /** From Supabase Auth + the profiles table; never a stored password. */
   role: Role;
   active: boolean;
   createdAt: string;
   avatarColor: string;
-  // B2B customer fields (demo reference data, not an authorization mechanism).
+  // B2B customer fields. accountStatus gates wholesale ordering.
   customerGroupId: string | null;
   accountStatus: AccountStatus;
   companyName: string;

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Package, Tags, ShoppingCart, Users, Settings, Store, LogOut, Menu, X, BarChart3, Truck, ShieldCheck, MessageSquare } from 'lucide-react';
-import { useData, useSession, store } from '@/data/store';
+import { useData, useSession, useCurrentUser, store } from '@/data/store';
 
 interface NavItem { to: string; label: string; icon: React.ReactNode; end?: boolean }
 
 export function DashboardLayout({ mode }: { mode: 'admin' | 'sales' }) {
   const session = useSession();
+  const currentUser = useCurrentUser();
   const data = useData();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -84,7 +85,7 @@ export function DashboardLayout({ mode }: { mode: 'admin' | 'sales' }) {
           <Link to="/store/account" className="dash-profile" title="الملف الشخصي">
             <div style={{ textAlign: 'right', lineHeight: 1.2 }}>
               <div style={{ fontSize: 13, fontWeight: 800 }}>{session?.name}</div>
-              <div className="muted" style={{ fontSize: 11 }}>{session?.role === 'admin' ? 'admin@luma.sy' : 'sales@luma.sy'}</div>
+              <div className="muted" style={{ fontSize: 11 }} dir="ltr">{currentUser?.email || ''}</div>
             </div>
             <div style={{ width: 38, height: 38, borderRadius: 11, background: accent, color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800 }}>{session?.name.charAt(0)}</div>
           </Link>

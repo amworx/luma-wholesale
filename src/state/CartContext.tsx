@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CartLine } from '@/types';
-import { useData, useSession } from '@/data/store';
+import { useData } from '@/data/store';
+import { useAuth } from '@/data/auth';
 import { resolveUnitPrice, checkQuantity } from '@/data/pricing';
 
 const CART_KEY = 'luma.cart.v1';
@@ -59,7 +60,6 @@ function sanitizeCart(raw: unknown): CartLine[] {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const data = useData();
-  const session = useSession();
   const [lines, setLines] = useState<CartLine[]>(() => {
     try { return sanitizeCart(JSON.parse(localStorage.getItem(CART_KEY) || '[]')); } catch { return []; }
   });
@@ -115,10 +115,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(() => setLines([]), []);
 
-  const customer = useMemo(
-    () => (data && session ? data.users.find((u) => u.id === session.userId) || null : null),
-    [data, session]
-  );
+  const auth = useAuth();
+  const customer = useMemo(() => auth.user, [auth.user]);
 
   const priced = useMemo<PricedLine[]>(() => {
     if (!data) return [];

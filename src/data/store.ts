@@ -3,11 +3,11 @@ import type { AppData, Session, User, Category, Product, Order, StoreSettings } 
 import { createSeedData } from './seed';
 import { cloudEnabled, fetchCloud, saveCloud, subscribeCloud, type CloudRow } from './cloud';
 import { formatSyp, formatUsd as formatUsdMoney, legacyUsdCentsToSyp } from './money';
+import { useSessionState, useAuth, getSessionSnapshot, initAuth, signOut } from './auth';
 
 // v2 key is kept deliberately: we migrate old data in place so the client's
 // edits (store name, users, settings, orders) survive app updates.
 const DATA_KEY = 'luma.data.v2';
-const SESSION_KEY = 'luma.session.v1';
 
 /** Base-aware URL for files in /public (works at a domain root or a /subpath/). */
 export const assetUrl = (path: string) =>
@@ -313,9 +313,7 @@ type Listener = () => void;
 
 class Store {
   private data: AppData | null = null;
-  private session: Session | null = null;
   private listeners = new Set<Listener>();
-  private sessionListeners = new Set<Listener>();
   private ready = false;
   private readyListeners = new Set<Listener>();
   private adapter: DataAdapter;
@@ -328,18 +326,13 @@ class Store {
       // Realtime rows replace in-memory state and re-render every subscriber.
       adapter.setRemoteListener((data) => {
         this.data = data;
-        if (this.session) {
-          const u = data.users.find((x) => x.id === this.session!.userId);
-          if (!u || !u.active) this.setSession(null);
-          else this.syncSessionFromUser(u);
-        }
         this.listeners.forEach((l) => l());
       });
     }
-    const rawSession = localStorage.getItem(SESSION_KEY);
-    if (rawSession) {
-      try { this.session = JSON.parse(rawSession) as Session; } catch { /* ignore */ }
-    }
+    // Identity comes from Supabase Auth (src/data/auth.ts). Its session and
+    // profile are the only source of who is signed in; nothing is read from a
+    // local password list or a client-writable session key any more.
+    void initAuth();
     // A save that failed while offline stays queued. Flush it automatically
     // when connectivity returns or the tab becomes visible again.
     if (typeof window !== 'undefined') {
@@ -355,12 +348,6 @@ class Store {
 
   private async init() {
     this.data = await this.adapter.load();
-    // Clear a stale session if the user was removed or deactivated.
-    if (this.session) {
-      const u = this.data.users.find((x) => x.id === this.session!.userId);
-      if (!u || !u.active) this.setSession(null);
-      else this.syncSessionFromUser(u);
-    }
     this.ready = true;
     // Notify data subscribers too: providers mounted above the ready gate
     // (CartProvider, FavoritesProvider) subscribed while data was still null
@@ -371,8 +358,6 @@ class Store {
 
   subscribe = (l: Listener) => { this.listeners.add(l); return () => this.listeners.delete(l); };
   getSnapshot = () => this.data;
-  subscribeSession = (l: Listener) => { this.sessionListeners.add(l); return () => this.sessionListeners.delete(l); };
-  getSessionSnapshot = () => this.session;
   subscribeReady = (l: Listener) => { this.readyListeners.add(l); return () => this.readyListeners.delete(l); };
   getReady = () => this.ready;
 
@@ -382,45 +367,7 @@ class Store {
     this.listeners.forEach((l) => l());
   }
 
-  /** Keep the cached session's display fields aligned with the live user. */
-  private syncSessionFromUser(u: User) {
-    if (!this.session) return;
-    if (this.session.role === u.role && this.session.name === u.name) return;
-    this.session = { ...this.session, role: u.role, name: u.name };
-    localStorage.setItem(SESSION_KEY, JSON.stringify(this.session));
-    this.sessionListeners.forEach((l) => l());
-  }
-
-  setSession(session: Session | null) {
-    this.session = session;
-    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    else localStorage.removeItem(SESSION_KEY);
-    this.sessionListeners.forEach((l) => l());
-  }
-
-  login(email: string, password: string): { ok: boolean; error?: string } {
-    const user = this.data?.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (!user || user.password !== password) return { ok: false, error: 'بيانات الدخول غير صحيحة' };
-    if (!user.active) return { ok: false, error: 'هذا الحساب معطّل' };
-    this.setSession({ userId: user.id, role: user.role, name: user.name });
-    return { ok: true };
-  }
-
-  registerCustomer(name: string, email: string, password: string): { ok: boolean; error?: string } {
-    if (this.data?.users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) {
-      return { ok: false, error: 'البريد الإلكتروني مستخدم بالفعل' };
-    }
-    const user: User = {
-      id: `u-${Date.now()}`, name, email: email.trim(), password, role: 'customer', active: true,
-      createdAt: new Date().toISOString(), avatarColor: '#c9953f',
-      customerGroupId: null, accountStatus: 'pending', companyName: '',
-    };
-    this.commit({ ...this.data!, users: [...this.data!.users, user] });
-    this.setSession({ userId: user.id, role: 'customer', name: user.name });
-    return { ok: true };
-  }
-
-  logout() { this.setSession(null); }
+  logout() { void signOut(); }
 
   // ---- generic collection helpers ----
   private update(mutator: (d: AppData) => AppData) {
@@ -475,7 +422,6 @@ class Store {
   resetData() {
     void this.adapter.reset().then((seed) => {
       this.data = seed;
-      this.setSession(null);
       this.listeners.forEach((l) => l());
     });
   }
@@ -525,17 +471,16 @@ export function retrySave(): void {
 export function useData(): AppData | null {
   return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }
+/** The signed-in user (from Supabase Auth + their profiles row), or null. */
 export function useSession(): Session | null {
-  return useSyncExternalStore(store.subscribeSession, store.getSessionSnapshot, store.getSessionSnapshot);
+  return useSessionState();
 }
-/** The live user record for the current session. Unlike the cached session,
- *  this reflects role/status changes pushed from another device in realtime. */
+/** The signed-in user's profile record (role, status, group, company). */
 export function useCurrentUser(): User | null {
-  const data = useData();
-  const session = useSession();
-  if (!data || !session) return null;
-  return data.users.find((u) => u.id === session.userId) || null;
+  const auth = useAuth();
+  return auth.ready ? auth.user : null;
 }
+export { getSessionSnapshot };
 export function useReady(): boolean {
   return useSyncExternalStore(store.subscribeReady, store.getReady, store.getReady);
 }

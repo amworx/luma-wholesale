@@ -6,7 +6,7 @@ import {
   Flame, TrendingUp, Star, Sparkles, Clock, ChevronLeft, ChevronDown, X, Home,
   Grid2X2, Plus, Minus, Users, AlertCircle,
 } from 'lucide-react';
-import { useData, formatMoney, topCategories, childCategoriesOf } from '@/data/store';
+import { useData, useCurrentUser, formatMoney, topCategories, childCategoriesOf } from '@/data/store';
 import { resolveUnitPrice, checkQuantity, isWholesaleEligible } from '@/data/pricing';
 import {
   mostSold, mostDemanded, trending, newArrivals, topRated, featured,
@@ -48,6 +48,7 @@ const SHELVES: { key: ShelfKey; title: string; sub: string; icon: React.ReactNod
 export function BulkOrderPage() {
   const data = useData();
   const session = useSession();
+  const currentUser = useCurrentUser();
   const { addMany } = useCart();
   const toast = useToast();
   const [query, setQuery] = useState('');
@@ -55,10 +56,7 @@ export function BulkOrderPage() {
   const [rows, setRows] = useState<Record<string, number>>({}); // variantId -> qty
   const [expanded, setExpanded] = useState<string | null>(null); // product id
 
-  const customer = useMemo(
-    () => (data && session ? data.users.find((u) => u.id === session.userId) || null : null),
-    [data, session]
-  );
+  const customer = currentUser;
 
   const shelves = useMemo(() => {
     if (!data) return {} as Record<ShelfKey, Product[]>;

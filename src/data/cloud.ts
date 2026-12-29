@@ -18,7 +18,9 @@ export const cloudEnabled = Boolean(URL && PUBLISHABLE_KEY);
 
 export const supabase: SupabaseClient | null = cloudEnabled
   ? createClient(URL, PUBLISHABLE_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false },
+      // Supabase Auth session (access + refresh token) persists on the device so
+      // a signed-in user stays signed in across reloads. This is not a password.
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     })
   : null;
 
