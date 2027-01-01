@@ -1456,68 +1456,111 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 
 /* ==================================================================
-   Mobile-first landing page — Design 1 (App Storefront), the chosen layout.
-   Phone-first: single column, thumb-width snapping shelves, 44px+ targets.
-   Desktop widens the same layout rather than replacing it.
+   Mobile-first landing page — SHEIN-style sections.
+   Phone-first: snapping rails, 44px+ targets, logical (RTL-safe) spacing.
+   Desktop widens the same layout.
    ================================================================== */
-.ml { padding-bottom: 8px; color: var(--ink-900); }
+.ml { padding-bottom: 10px; color: var(--ink-900); }
 .ml .container { width: min(1240px, 100% - 28px); }
 .ml-eyebrow { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; color: var(--plum-600); }
-.ml-shelf { margin-top: 24px; }
+.ml-shelf { margin-top: 22px; }
 .ml-shelf-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-inline: 14px; }
-.ml-shelf-title { font-size: 20px; font-weight: 900; letter-spacing: -.02em; line-height: 1.2; }
+.ml-shelf-title { font-size: 19px; font-weight: 900; letter-spacing: -.02em; line-height: 1.2; }
 .ml-see-all { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 800; color: var(--plum-700); white-space: nowrap; }
 .ml-shelf-track { display: flex; gap: 12px; overflow-x: auto; padding: 2px 14px 10px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .ml-shelf-track::-webkit-scrollbar { display: none; }
 .ml-shelf-item { flex: 0 0 62%; max-width: 190px; scroll-snap-align: start; }
 
-/* Category circles: wrap the name onto two lines instead of cutting it off. */
-.ml-cats.is-row { display: flex; gap: 10px; overflow-x: auto; padding: 14px 0 4px; scrollbar-width: none; }
-.ml-cats.is-row::-webkit-scrollbar { display: none; }
-.ml-cat { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 76px; width: 76px; text-align: center; flex: none; }
-.ml-cat-dot { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: var(--shadow-sm); }
-.ml-cat-name { font-size: 11px; font-weight: 700; line-height: 1.3; color: var(--ink-700); white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* 1. Top category tabs (SHEIN's horizontal chip strip) */
+.ml-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 8px; scrollbar-width: none; }
+.ml-tabs::-webkit-scrollbar { display: none; }
+.ml-tab { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; font-weight: 700; color: var(--ink-700); white-space: nowrap; }
+.ml-tab.is-active { background: var(--plum-700); border-color: var(--plum-700); color: #fff; font-weight: 800; }
 
-.ml-trust { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; padding: 12px 0 4px; font-size: 11px; font-weight: 700; color: var(--ink-500); }
+/* 2. Banner carousel */
+.ml-banner { position: relative; margin-top: 2px; }
+.ml-banner-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; border-radius: 22px; }
+.ml-banner-track::-webkit-scrollbar { display: none; }
+.ml-slide { flex: 0 0 100%; scroll-snap-align: start; display: flex; align-items: center; gap: 12px; padding: 16px 18px; min-height: 168px; }
+.ml-slide.tone-plum { background: linear-gradient(115deg, #fff8fb 0%, #fbe9f2 60%, #f6d9e8 100%); }
+.ml-slide.tone-gold { background: linear-gradient(115deg, #fffaf0 0%, #fdf1d6 60%, #f7e4b6 100%); }
+.ml-slide.tone-rose { background: linear-gradient(115deg, #fdf1f6 0%, #f8dbe9 60%, #f2c6dd 100%); }
+.ml-slide-copy { flex: 1; min-width: 0; }
+.ml-slide-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; color: var(--plum-700); background: rgba(124,29,79,.1); padding: 4px 9px; border-radius: 99px; }
+.ml-slide-copy h1 { font-size: 21px; font-weight: 900; margin: 8px 0 6px; line-height: 1.25; }
+.ml-slide-copy p { font-size: 12.5px; color: var(--ink-600, var(--ink-500)); }
+.ml-slide-copy p strong { color: var(--plum-700); font-size: 15px; }
+.ml-slide-cta { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 12px; font-weight: 800; color: #fff; background: var(--plum-700); padding: 8px 13px; border-radius: 10px; }
+.ml-slide img { flex: none; width: 112px; height: 112px; border-radius: 18px; object-fit: cover; box-shadow: 0 14px 30px rgba(95,18,56,.2); }
+.ml-dots { display: flex; justify-content: center; gap: 6px; padding: 8px 0 2px; }
+.ml-dot { width: 7px; height: 7px; border-radius: 50%; border: 0; background: var(--rose-200); padding: 0; cursor: pointer; transition: width .2s, background .2s; }
+.ml-dot.is-active { width: 20px; border-radius: 99px; background: var(--plum-700); }
+
+/* 3. Benefits strip */
+.ml-trust { display: flex; gap: 8px 14px; flex-wrap: wrap; padding: 10px 0 4px; font-size: 11px; font-weight: 700; color: var(--ink-500); }
+.ml-trust-top { justify-content: center; margin-top: 4px; }
 .ml-trust span { display: inline-flex; align-items: center; gap: 5px; }
 .ml-trust svg { color: var(--plum-600); }
 
-/* ---- Design 1: App Storefront ---- */
-.ml1-top { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
+/* 4. Quick actions */
+.ml1-top { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
 .ml1-quick { display: flex; gap: 8px; }
 .ml1-quick .btn { flex: 1; justify-content: center; border-radius: 12px; padding: 12px 12px; font-size: 13px; font-weight: 800; }
 .ml1-quick-cta { box-shadow: 0 10px 22px rgba(124,29,79,.26); }
-.ml1-hero-wrap { margin-top: 12px; }
-.ml1-hero { display: flex; align-items: center; gap: 14px; background: linear-gradient(115deg, #fff8fb 0%, #fbe9f2 60%, #f6d9e8 100%); border-radius: 22px; padding: 16px 18px; overflow: hidden; position: relative; }
-.ml1-hero-copy { flex: 1; min-width: 0; }
-.ml1-hero-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; color: var(--plum-700); background: rgba(124,29,79,.1); padding: 4px 9px; border-radius: 99px; }
-.ml1-hero-copy h1 { font-size: 22px; font-weight: 900; margin: 8px 0 6px; line-height: 1.25; }
-.ml1-hero-copy p { font-size: 12.5px; color: var(--ink-500); }
-.ml1-hero-copy p strong { color: var(--plum-700); font-size: 15px; }
-.ml1-hero-cta { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; font-size: 12px; font-weight: 800; color: #fff; background: var(--plum-700); padding: 9px 14px; border-radius: 10px; }
-.ml1-hero img { flex: none; width: 116px; height: 116px; border-radius: 18px; object-fit: cover; box-shadow: 0 14px 30px rgba(95,18,56,.22); }
 
-/* ---- Desktop: widen the same layout ---- */
+/* 5. Flash deals rail */
+.ml-flash { margin-top: 22px; background: linear-gradient(180deg, #fff5f9, #fff); }
+.ml-flash-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; background: linear-gradient(90deg, var(--plum-800), var(--plum-600)); color: #fff; }
+.ml-flash-head strong { display: block; font-size: 15px; font-weight: 900; }
+.ml-flash-head small { display: block; font-size: 10.5px; opacity: .85; }
+.ml-flash-flame { width: 32px; height: 32px; border-radius: 10px; background: rgba(255,255,255,.18); display: grid; place-items: center; flex: none; }
+.ml-flash-all { display: inline-flex; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 800; color: #fff; white-space: nowrap; }
+.ml-flash-track { display: flex; gap: 10px; overflow-x: auto; padding: 12px 14px; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ml-flash-track::-webkit-scrollbar { display: none; }
+.ml-flash-card { flex: 0 0 118px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 2px; }
+.ml-flash-img { position: relative; width: 118px; height: 118px; border-radius: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); margin-bottom: 4px; }
+.ml-flash-img img { width: 100%; height: 100%; object-fit: cover; }
+.ml-flash-pct { position: absolute; top: 6px; inset-inline-start: 6px; background: var(--danger); color: #fff; font-size: 10px; font-weight: 900; padding: 3px 6px; border-radius: 7px; }
+.ml-flash-price { font-size: 13.5px; font-weight: 900; color: var(--plum-700); }
+.ml-flash-card s { font-size: 10.5px; color: var(--ink-400); }
+.ml-flash-name { font-size: 11px; color: var(--ink-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 6. Category grid — 4 across, wraps */
+.ml-catgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; padding: 18px 0 4px; }
+.ml-cat { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
+.ml-cat-dot { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: var(--shadow-sm); }
+.ml-cat-name { font-size: 11px; font-weight: 700; line-height: 1.3; color: var(--ink-700); white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* 7. Main 2-column feed */
+.ml-feed-wrap { margin-top: 26px; }
+.ml-feed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+/* ---- Desktop ---- */
 @media (min-width: 720px) {
   .ml .container { width: min(1240px, 100% - 40px); }
-  .ml-shelf { margin-top: 34px; }
+  .ml-shelf { margin-top: 32px; }
   .ml-shelf-head { padding-inline: 0; }
   .ml-shelf-track { padding: 2px 0 12px; }
   .ml-shelf-item { flex-basis: 26%; max-width: 230px; }
-  .ml-cats.is-row { gap: 18px; padding: 18px 0 6px; }
-  .ml-cat { width: 92px; min-width: 92px; }
-  .ml-cat-dot { width: 72px; height: 72px; }
-  .ml-cat-name { font-size: 13px; }
+  .ml-tabs { padding: 14px 0 10px; gap: 10px; }
+  .ml-slide { padding: 26px 30px; min-height: 240px; gap: 26px; }
+  .ml-slide-copy h1 { font-size: 30px; }
+  .ml-slide-copy p { font-size: 14px; }
+  .ml-slide-copy p strong { font-size: 19px; }
+  .ml-slide img { width: 190px; height: 190px; }
+  .ml-banner-track { max-width: 980px; margin-inline: auto; }
+  .ml-trust-top { gap: 24px; font-size: 12px; margin-top: 10px; }
   .ml1-top { flex-direction: row; align-items: center; justify-content: center; }
   .ml1-quick { flex: none; }
   .ml1-quick .btn { flex: none; padding: 12px 22px; }
-  .ml1-hero { padding: 22px 30px; gap: 28px; max-width: 860px; margin-inline: auto; }
-  .ml1-hero img { width: 176px; height: 176px; }
-  .ml1-hero-copy h1 { font-size: 30px; }
-  .ml1-hero-copy p { font-size: 14px; }
-  .ml1-hero-copy p strong { font-size: 19px; }
-  .ml-trust { justify-content: center; gap: 24px; font-size: 12px; margin-top: 28px; }
+  .ml-flash-card { flex-basis: 150px; }
+  .ml-flash-img { width: 150px; height: 150px; }
+  .ml-catgrid { grid-template-columns: repeat(8, 1fr); gap: 14px; }
+  .ml-cat-dot { width: 68px; height: 68px; }
+  .ml-cat-name { font-size: 12.5px; }
+  .ml-feed { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ml-shelf-track { scroll-behavior: auto; }
+  .ml-banner-track { scroll-behavior: auto; }
+  .ml-dot { transition: none; }
 }
