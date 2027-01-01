@@ -1,19 +1,22 @@
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import * as Icons from 'lucide-react';
-import { ChevronLeft, ArrowLeft, LayoutGrid, Rows3, LayoutPanelTop } from 'lucide-react';
+import {
+  ChevronLeft, ArrowLeft, LayoutGrid, Rows3, LayoutPanelTop, Sparkles,
+} from 'lucide-react';
 import { useData, topCategories } from '@/data/store';
 import type { Category } from '@/types';
 
 /**
- * Mockups for two category surfaces the client wants redesigned:
+ * Category presentation — three layouts each for the two category surfaces:
  *
- *   1. the category block on the mobile landing page (currently circles)
+ *   1. the category block on the landing page
  *   2. the "explore categories" list (the mobile categories sheet / drill-down)
  *
- * Each exposes three alternative layouts behind a small preview switcher so
- * the client can pick one. The choice is remembered in localStorage.
- * All three use the app's existing tokens and the category's own colour + icon.
+ * All options stay available: shoppers pick whichever shape they prefer with a
+ * small control, and the choice is remembered on their device (favourites are
+ * per-device too, so the pattern matches). The control is a real preference —
+ * not a preview switcher — so there is no "design 1/2/3" framing.
  */
 
 const iconFor = (name: string) =>
@@ -25,23 +28,64 @@ interface ListProps {
   onDrill: (c: Category) => void;
 }
 
-export type ShapeChoice = 1 | 2 | 3;
+export type LayoutId = 1 | 2 | 3;
 
 const SHAPE_KEY = 'luma.cat.shape';
 const LIST_KEY = 'luma.cat.list';
 
-function useChoice(key: string): [ShapeChoice, (n: ShapeChoice) => void] {
-  const [v, setV] = useState<ShapeChoice>(() => {
-    try {
-      const n = Number(localStorage.getItem(key));
-      return n === 1 || n === 2 || n === 3 ? n : 1;
-    } catch { return 1; }
-  });
-  const set = (n: ShapeChoice) => {
-    setV(n);
+/* ---- device-local preference, shared across every switch on screen ---- */
+
+const preferenceListeners = new Set<() => void>();
+const emitPreference = () => preferenceListeners.forEach((l) => l());
+
+function readPreference(key: string): LayoutId {
+  try {
+    const n = Number(localStorage.getItem(key));
+    if (n === 2) return 2;
+    if (n === 3) return 3;
+    return 1;
+  } catch { return 1; }
+}
+
+function usePreference(key: string): [LayoutId, (n: LayoutId) => void] {
+  const value = useSyncExternalStore<LayoutId>(
+    (l) => { preferenceListeners.add(l); return () => { preferenceListeners.delete(l); }; },
+    () => readPreference(key),
+    () => 1,
+  );
+  const set = (n: LayoutId) => {
     try { localStorage.setItem(key, String(n)); } catch { /* ignore */ }
+    emitPreference();
   };
-  return [v, set];
+  return [value, set];
+}
+
+/** Compact segmented control: one option per layout, icon + label. */
+function ViewSwitch({ value, onChange, options, label }: {
+  value: LayoutId;
+  onChange: (v: LayoutId) => void;
+  label: string;
+  options: { value: LayoutId; label: string; icon: React.ReactNode }[];
+}) {
+  return (
+    <div className="vs" role="group" aria-label={label}>
+      <div className="vs-track">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            className={`vs-btn ${value === o.value ? 'is-active' : ''}`}
+            aria-pressed={value === o.value}
+            title={`${label}: ${o.label}`}
+            onClick={() => onChange(o.value)}
+          >
+            {o.icon}
+            <span>{o.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -82,7 +126,7 @@ function ShapeChips({ cats }: { cats: Category[] }) {
   );
 }
 
-/** Shape 3: tall cards with a coloured header band (2 rows × 4). */
+/** Shape 3: tall cards with a coloured header band. */
 function ShapeCards({ cats }: { cats: Category[] }) {
   return (
     <div className="cs-cards">
@@ -101,24 +145,31 @@ function ShapeCards({ cats }: { cats: Category[] }) {
   );
 }
 
-/** Landing category block with a preview switcher. */
+/** Landing category block. The shopper picks the shape they like. */
 export function LandingCategoryBlock() {
   const data = useData();
-  const [choice, set] = useChoice(SHAPE_KEY);
+  const [choice, set] = usePreference(SHAPE_KEY);
   if (!data) return null;
   const cats = topCategories(data).filter((c) => c.active).slice(0, 8);
+  if (!cats.length) return null;
 
   return (
     <section className="cs-block">
-      <div className="cs-switch" role="group" aria-label="اختر شكل الفئات">
-        <span className="cs-switch-label">شكل الفئات</span>
-        <div className="cs-switch-btns">
-          {([1, 2, 3] as ShapeChoice[]).map((n) => (
-            <button key={n} type="button" className={choice === n ? 'is-active' : ''} aria-pressed={choice === n} onClick={() => set(n)}>
-              {n === 1 ? 'مربعات' : n === 2 ? 'شرائح' : 'بطاقات'}
-            </button>
-          ))}
+      <div className="cs-head">
+        <div>
+          <span className="ml-eyebrow"><Sparkles size={12} /> تسوّق حسب الفئة</span>
+          <h2 className="ml-shelf-title">الفئات</h2>
         </div>
+        <ViewSwitch
+          value={choice}
+          onChange={set}
+          label="شكل الفئات"
+          options={[
+            { value: 1, label: 'مربعات', icon: <LayoutGrid size={14} /> },
+            { value: 2, label: 'شرائح', icon: <Rows3 size={14} /> },
+            { value: 3, label: 'بطاقات', icon: <LayoutPanelTop size={14} /> },
+          ]}
+        />
       </div>
       {choice === 1 && <ShapeTiles cats={cats} />}
       {choice === 2 && <ShapeChips cats={cats} />}
@@ -202,23 +253,26 @@ function ListTiles({ cats, hasKids, onDrill }: ListProps) {
   );
 }
 
-/** Explore-categories list with a preview switcher. */
+/** Explore-categories list. The shopper picks the layout they like. */
 export function CategoryListBlock({ cats, hasKids, onDrill, showSwitch = true }: {
   cats: Category[]; hasKids: (id: string) => number; onDrill: (c: Category) => void; showSwitch?: boolean;
 }) {
-  const [choice, set] = useChoice(LIST_KEY);
+  const [choice, set] = usePreference(LIST_KEY);
   return (
     <div className="cl-block">
       {showSwitch && (
-        <div className="cs-switch" role="group" aria-label="اختر شكل قائمة الفئات">
-          <span className="cs-switch-label">قائمة الفئات</span>
-          <div className="cs-switch-btns">
-            {([1, 2, 3] as ShapeChoice[]).map((n) => (
-              <button key={n} type="button" className={choice === n ? 'is-active' : ''} aria-pressed={choice === n} onClick={() => set(n)}>
-                {n === 1 ? 'قائمة' : n === 2 ? 'بطاقات' : 'مربعات'}
-              </button>
-            ))}
-          </div>
+        <div className="cl-switch-row">
+          <span className="vs-caption">طريقة العرض</span>
+          <ViewSwitch
+            value={choice}
+            onChange={set}
+            label="طريقة عرض الفئات"
+            options={[
+              { value: 1, label: 'قائمة', icon: <Rows3 size={14} /> },
+              { value: 2, label: 'بطاقات', icon: <LayoutPanelTop size={14} /> },
+              { value: 3, label: 'مربعات', icon: <LayoutGrid size={14} /> },
+            ]}
+          />
         </div>
       )}
       {choice === 1 && <ListRows cats={cats} hasKids={hasKids} onDrill={onDrill} />}
@@ -227,5 +281,3 @@ export function CategoryListBlock({ cats, hasKids, onDrill, showSwitch = true }:
     </div>
   );
 }
-
-export { LayoutGrid, Rows3, LayoutPanelTop };

@@ -1566,15 +1566,26 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 
 /* ==================================================================
-   Category design mockups (client picks one per surface)
-   Shape switcher for the landing block, list switcher for "explore".
+   Category presentation — three layouts each, chosen by the shopper.
+   A real preference (remembered per device), not a preview switcher.
    ================================================================== */
 .cs-block, .cl-block { margin-top: 16px; }
-.cs-switch { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; margin-bottom: 10px; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; }
-.cs-switch-label { font-size: 10.5px; font-weight: 800; color: var(--ink-500); }
-.cs-switch-btns { display: flex; gap: 5px; }
-.cs-switch-btns button { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-700); font: inherit; font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 9px; cursor: pointer; }
-.cs-switch-btns button.is-active { border-color: var(--plum-700); background: var(--plum-700); color: #fff; }
+.cs-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.cl-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.vs-caption { font-size: 10.5px; font-weight: 800; color: var(--ink-400); }
+
+/* Segmented view control: one pill, sliding active segment. */
+.vs { flex: none; }
+.vs-track { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-2, #f4eef2); border: 1px solid var(--line); border-radius: 12px; }
+.vs-btn { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--ink-500); font: inherit; font-size: 11px; font-weight: 800; padding: 6px 9px; border-radius: 9px; cursor: pointer; transition: background .16s, color .16s; }
+.vs-btn svg { flex: none; opacity: .75; }
+.vs-btn:hover { color: var(--plum-700); }
+.vs-btn.is-active { background: var(--surface); color: var(--plum-700); box-shadow: 0 1px 4px rgba(74,15,43,.12); }
+.vs-btn.is-active svg { opacity: 1; }
+@media (max-width: 380px) {
+  .vs-btn span { display: none; }
+  .vs-btn { padding: 7px; }
+}
 
 /* --- Shape 1: soft rounded-square tiles --- */
 .ml-catgrid.is-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; padding: 4px 0; }
