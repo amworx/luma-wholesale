@@ -200,6 +200,8 @@ export interface StoreSettings {
   currency: string;              // SYP — all selling prices
   currencySymbol: string;        // ل.س
   currencyPosition: 'before' | 'after';
+  /** Main brand colour (hex). The rest of the palette is derived from it. */
+  themeColor: string;
   /** SYP per 1 USD. Manually set by the owner; used only to show USD costs in SYP. */
   exchangeRate: number;
   defaultWholesalePct: number;   // fallback discount when no price rule matches

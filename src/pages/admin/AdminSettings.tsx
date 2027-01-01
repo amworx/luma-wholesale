@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Settings, Save, RotateCcw, Store } from 'lucide-react';
+import { Settings, Save, RotateCcw, Store, Palette } from 'lucide-react';
 import { useData, store } from '@/data/store';
+import { applyTheme, THEME_PRESETS } from '@/data/theme';
 import { useToast } from '@/components/ui/Toast';
 import { PageHeader } from '@/components/ui/Common';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
@@ -51,6 +52,59 @@ export function AdminSettings() {
             <div className="field"><label>رسوم الشحن الافتراضية (ل.س)</label><input className="input" type="number" min={0} dir="ltr" value={f.defaultShippingFee} onChange={(e) => set('defaultShippingFee', Math.round(Number(e.target.value)))} /></div>
             <div className="field"><label>شحن مجاني فوق (ل.س)</label><input className="input" type="number" min={0} dir="ltr" value={f.freeShippingOver} onChange={(e) => set('freeShippingOver', Math.round(Number(e.target.value)))} /></div>
           </div>
+        </div>
+        <div className="card card-pad">
+          <h3 className="row" style={{ fontSize: 17, marginBottom: 8 }}><Palette size={19} color="var(--plum-600)" /> لون المتجر الأساسي</h3>
+          <p className="muted" style={{ fontSize: 13, marginBottom: 14, lineHeight: 1.8 }}>
+            اختر اللون الأساسي للمتجر؛ تُشتقّ منه درجات الأزرار والعناوين والخلفيات تلقائياً وتُطبَّق على كل الصفحات.
+          </p>
+          <div className="row wrap" style={{ gap: 8, marginBottom: 14 }}>
+            {THEME_PRESETS.map((p) => (
+              <button
+                key={p.hex}
+                type="button"
+                onClick={() => { set('themeColor', p.hex); applyTheme(p.hex); }}
+                className={`theme-swatch ${f.themeColor.toLowerCase() === p.hex.toLowerCase() ? 'is-active' : ''}`}
+                title={p.nameAr}
+                aria-label={p.nameAr}
+                aria-pressed={f.themeColor.toLowerCase() === p.hex.toLowerCase()}
+              >
+                <span style={{ background: p.hex }} />
+                <small>{p.nameAr}</small>
+              </button>
+            ))}
+          </div>
+          <div className="grid-2">
+            <div className="field">
+              <label>لون مخصص</label>
+              <div className="row" style={{ gap: 10 }}>
+                <input
+                  className="input"
+                  type="color"
+                  value={/^#[0-9a-fA-F]{6}$/.test(f.themeColor) ? f.themeColor : '#7c1d4f'}
+                  onChange={(e) => { set('themeColor', e.target.value); applyTheme(e.target.value); }}
+                  style={{ width: 64, height: 42, padding: 3 }}
+                  aria-label="اختر لوناً مخصصاً"
+                />
+                <input className="input" dir="ltr" value={f.themeColor} onChange={(e) => { set('themeColor', e.target.value); applyTheme(e.target.value); }} placeholder="#7c1d4f" />
+              </div>
+            </div>
+            <div className="field">
+              <label>معاينة</label>
+              <div className="row" style={{ gap: 8 }}>
+                <span className="theme-preview-btn">زر رئيسي</span>
+                <span className="theme-preview-chip">شريحة</span>
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            style={{ marginTop: 10 }}
+            onClick={() => { set('themeColor', '#7c1d4f'); applyTheme('#7c1d4f'); }}
+          >
+            استعادة اللون الافتراضي
+          </button>
         </div>
         <div className="card card-pad">
           <h3 style={{ fontSize: 17, marginBottom: 14 }}>الإعلانات (تظهر في أعلى المتجر)</h3>

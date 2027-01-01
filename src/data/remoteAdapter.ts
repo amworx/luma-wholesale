@@ -19,6 +19,7 @@
  * uses auth's listProfiles() instead.
  */
 import { supabase } from './cloud';
+import { DEFAULT_THEME as DEFAULT_THEME_HEX } from './theme';
 import type { AppData, Category, CustomerGroup, Order, OrderLine, PriceRule, Product, ProductEnquiry, ProductVariant, StoreSettings, User } from '@/types';
 
 const CURRENCY = 'SYP';
@@ -184,6 +185,7 @@ export async function loadAppData(): Promise<AppData | null> {
     storeNameAr: String(s.store_name_ar ?? 'لُما'), storeNameEn: String(s.store_name_en ?? 'Luma'),
     taglineAr: String(s.tagline_ar ?? ''), currency: CURRENCY, currencySymbol: String(s.currency_symbol ?? 'ل.س'),
     currencyPosition: (s.currency_position as StoreSettings['currencyPosition']) || 'after',
+    themeColor: String(s.theme_color ?? (typeof localStorage !== 'undefined' ? localStorage.getItem('luma.theme.pending') : '') ?? '') || DEFAULT_THEME_HEX,
     exchangeRate: num(s.exchange_rate, DEFAULT_RATE),
     defaultWholesalePct: num(s.default_wholesale_pct, 10),
     freeShippingOver: num(s.free_shipping_over, 15000), defaultShippingFee: num(s.default_shipping_fee, 1200),
@@ -255,7 +257,7 @@ export async function removeOrder(id: string): Promise<void> {
 
 export async function saveSettings(s: StoreSettings): Promise<void> {
   if (!supabase) return;
-  await supabase.from('store_settings').update({
+  const base = {
     store_name_ar: s.storeNameAr, store_name_en: s.storeNameEn, tagline_ar: s.taglineAr,
     currency: CURRENCY, currency_symbol: s.currencySymbol, currency_position: s.currencyPosition,
     exchange_rate: Math.max(1, Math.round(s.exchangeRate || DEFAULT_RATE)),
@@ -264,7 +266,18 @@ export async function saveSettings(s: StoreSettings): Promise<void> {
     contact_email: s.contactEmail, address_ar: s.addressAr, instagram: s.instagram,
     whatsapp: s.whatsapp, maintenance_mode: s.maintenanceMode, announcements_ar: s.announcementsAr,
     updated_at: new Date().toISOString(),
-  }).eq('id', 1);
+  };
+  // theme_color arrives with a migration; until it exists the update below
+  // would fail on an unknown column, so fall back to saving the rest and keep
+  // the chosen colour on this device.
+  const withTheme = { ...base, theme_color: s.themeColor };
+  const { error } = await supabase.from('store_settings').update(withTheme).eq('id', 1);
+  if (error) {
+    await supabase.from('store_settings').update(base).eq('id', 1);
+    try { localStorage.setItem('luma.theme.pending', s.themeColor); } catch { /* ignore */ }
+  } else {
+    try { localStorage.removeItem('luma.theme.pending'); } catch { /* ignore */ }
+  }
 }
 
 /** Customer or visitor submits a product enquiry. */

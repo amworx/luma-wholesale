@@ -324,6 +324,7 @@ export function createSeedData(): AppData {
     settings: {
       storeNameAr: 'لُما', storeNameEn: 'Luma', taglineAr: 'شريكك الموثوق في مستحضرات التجميل بالجملة',
       currency: 'SYP', currencySymbol: 'ل.س', currencyPosition: 'after',
+      themeColor: '#7c1d4f',
       exchangeRate: SEED_RATE,
       defaultWholesalePct: 10,
       freeShippingOver: 15000, defaultShippingFee: 1200,

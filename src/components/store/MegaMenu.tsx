@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ArrowLeft, Sparkles, Grid2X2, X, Home, Layers } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { useData, topCategories, childCategoriesOf } from '@/data/store';
+import { CategoryListBlock } from '@/components/store/CategoryDesigns';
 import type { AppData, Category } from '@/types';
 
 const iconFor = (name: string) =>
@@ -171,26 +172,12 @@ export function MegaMenu() {
               {!current && (
                 <Link to="/store/categories" className="mm-sheet-all" onClick={closeAll}><Grid2X2 size={17} /> كل المنتجات</Link>
               )}
-              {mobileChildren.map((c) => {
-                const kids = childCategoriesOf(data, c.id);
-                const Icon = iconFor(c.icon);
-                return kids.length > 0 ? (
-                  <button key={c.id} className="mm-sheet-row" onClick={() => setPath((p) => [...p, c])}>
-                    <span className="mm-head-icon" style={{ background: c.color }}><Icon size={17} /></span>
-                    <span className="grow" style={{ textAlign: 'right' }}>
-                      <strong>{c.nameAr}</strong>
-                      <small>{kids.length} قسم فرعي</small>
-                    </span>
-                    <ChevronDown size={17} style={{ transform: 'rotate(90deg)', opacity: .5 }} />
-                  </button>
-                ) : (
-                  <Link key={c.id} to={`/store/category/${c.id}`} className="mm-sheet-row" onClick={closeAll}>
-                    <span className="mm-head-icon" style={{ background: c.color }}><Icon size={17} /></span>
-                    <span className="grow" style={{ textAlign: 'right' }}><strong>{c.nameAr}</strong></span>
-                    <ArrowLeft size={15} style={{ opacity: .5 }} />
-                  </Link>
-                );
-              })}
+              <CategoryListBlock
+                cats={mobileChildren}
+                hasKids={(id) => childCategoriesOf(data, id).length}
+                onDrill={(c) => setPath((p) => [...p, c])}
+                showSwitch={!current}
+              />
               {!current && (
                 <Link to="/store/offers" className="mm-sheet-all" onClick={closeAll}><Sparkles size={17} /> العروض والخصومات</Link>
               )}

@@ -5,6 +5,7 @@ import { cloudEnabled } from './cloud';
 import * as remote from './remoteAdapter';
 import { formatSyp, formatUsd as formatUsdMoney, legacyUsdCentsToSyp } from './money';
 import { useSessionState, useAuth, getSessionSnapshot, initAuth, signOut, subscribeAuth } from './auth';
+import { applyTheme } from './theme';
 
 // v2 key is kept deliberately: we migrate old data in place so the client's
 // edits (store name, users, settings, orders) survive app updates.
@@ -204,6 +205,8 @@ class Store {
 
   private async init() {
     this.data = cloudEnabled ? await remote.loadAppData() : await this.adapter.load();
+    // Paint the store's chosen brand colour before the first render.
+    if (this.data?.settings?.themeColor) applyTheme(this.data.settings.themeColor);
     this.ready = true;
     // Notify data subscribers too: providers mounted above the ready gate
     // (CartProvider, FavoritesProvider) subscribed while data was still null
@@ -220,6 +223,7 @@ class Store {
     // Keep local-only favorites across the reload.
     next.favoriteIds = this.data?.favoriteIds ?? next.favoriteIds;
     this.data = next;
+    if (next.settings?.themeColor) applyTheme(next.settings.themeColor);
     this.listeners.forEach((l) => l());
   }
 
@@ -299,6 +303,7 @@ class Store {
     void this.adapter.save(this.data!);
   }
   setSettings(settings: StoreSettings) {
+    applyTheme(settings.themeColor);
     this.update((d) => ({ ...d, settings }));
     void remote.saveSettings(settings);
   }

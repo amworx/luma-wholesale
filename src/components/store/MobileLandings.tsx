@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import * as Icons from 'lucide-react';
 import {
   ArrowLeft, Zap, Truck, ShieldCheck, Sparkles, ChevronLeft, BadgeCheck,
   Tag, TrendingUp, Clock, ShoppingBag, Flame,
@@ -9,6 +8,7 @@ import { useData, formatMoney, topCategories, productMinPrice } from '@/data/sto
 import { mostSold, newArrivals, trending } from '@/data/recommendations';
 import { ProductCard } from '@/components/store/ProductCard';
 import { getRecentlyViewed } from '@/state/recentlyViewed';
+import { LandingCategoryBlock } from '@/components/store/CategoryDesigns';
 import type { Category, Product } from '@/types';
 
 /**
@@ -139,27 +139,6 @@ function BannerCarousel({ slides }: { slides: { product: Product; badge: string;
   );
 }
 
-/** Category grid — 4-across circular icons, wraps instead of scrolling. */
-function CategoryGrid({ categories }: { categories: Category[] }) {
-  const iconFor = (name: string) =>
-    (Icons as unknown as Record<string, React.ComponentType<{ size?: number }>>)[name] || Icons.Sparkles;
-  return (
-    <div className="ml-catgrid">
-      {categories.map((c) => {
-        const IconComp = iconFor(c.icon);
-        return (
-          <Link key={c.id} to={`/store/category/${c.id}`} className="ml-cat">
-            <span className="ml-cat-dot" style={{ background: c.color }}>
-              <IconComp size={22} />
-            </span>
-            <span className="ml-cat-name">{c.nameAr}</span>
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-
 export function MobileLanding() {
   const data = useData();
 
@@ -268,9 +247,9 @@ export function MobileLanding() {
         </section>
       )}
 
-      {/* Category grid — 4 across, wraps. */}
+      {/* Category block — three shapes to choose from. */}
       <div className="container">
-        <CategoryGrid categories={cats} />
+        <LandingCategoryBlock />
       </div>
 
       {/* Recently viewed — only when the shopper has opened a product before. */}
