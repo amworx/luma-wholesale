@@ -11,6 +11,7 @@ import { useCart } from '@/state/CartContext';
 import { useFavorites } from '@/state/FavoritesContext';
 import { useToast } from '@/components/ui/Toast';
 import { ProductCard } from '@/components/store/ProductCard';
+import { recordRecentlyViewed } from '@/state/recentlyViewed';
 import { EmptyState } from '@/components/ui/Common';
 import type { EnquiryType } from '@/types';
 
@@ -85,6 +86,8 @@ export function ProductPage() {
     setViewerOpen(false);
     setScale(1);
     setRotation(0);
+    // Feed the "recently viewed" shelf on the landing page (device-local).
+    if (id) recordRecentlyViewed(id);
   }, [id]);
 
   if (!data) return null;

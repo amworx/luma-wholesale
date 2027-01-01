@@ -4,7 +4,7 @@ import * as Icons from 'lucide-react';
 import { useData, formatMoney } from '@/data/store';
 import { ProductCard } from '@/components/store/ProductCard';
 import { Hero } from '@/components/store/Hero';
-import { MobileLandingShowcase } from '@/components/store/MobileLandings';
+import { MobileLanding } from '@/components/store/MobileLandings';
 
 export function HomePage() {
   const data = useData();
@@ -13,7 +13,7 @@ export function HomePage() {
   // Mobile-first landing designs: shown by default. The original desktop
   // home page stays in the codebase; set SHOW_NEW_LANDING = false to restore.
   const SHOW_NEW_LANDING = true;
-  if (SHOW_NEW_LANDING) return <MobileLandingShowcase />;
+  if (SHOW_NEW_LANDING) return <MobileLanding />;
   const featured = data.products.filter((p) => p.isActive && p.isFeatured);
   const newArrivals = data.products.filter((p) => p.isActive && p.isNew);
   const offers = data.products.filter((p) => p.isActive && p.variants.some((v) => v.salePrice !== null));
