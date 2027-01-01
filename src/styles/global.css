@@ -1454,3 +1454,179 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 .order-edit-box .order-sub { margin-bottom: 12px; }
 
+
+/* ==================================================================
+   Mobile-first landing page designs (three concepts)
+   Phone-first: single column, snapping shelves, large touch targets.
+   Desktop widens the same layouts rather than replacing them.
+   ================================================================== */
+.ml-showcase { padding-bottom: 8px; }
+.ml-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: min(1240px, 100% - 28px); margin: 10px auto 0; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-sm); }
+.ml-switch-label { font-size: 11px; font-weight: 800; color: var(--ink-500); }
+.ml-switch-btns { display: flex; gap: 6px; }
+.ml-switch-btns button { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-700); font: inherit; font-size: 12px; font-weight: 800; padding: 7px 12px; border-radius: 10px; cursor: pointer; }
+.ml-switch-btns button.is-active { border-color: var(--plum-700); background: var(--plum-700); color: #fff; }
+
+.ml { padding-bottom: 8px; color: var(--ink-900); }
+.ml .container { width: min(1240px, 100% - 28px); }
+.ml-eyebrow { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; color: var(--plum-600); }
+.ml-shelf { margin-top: 26px; }
+.ml-shelf-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-inline: 14px; }
+.ml-shelf-title { font-size: 20px; font-weight: 900; letter-spacing: -.02em; line-height: 1.2; }
+.ml-see-all { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 800; color: var(--plum-700); white-space: nowrap; }
+.ml-shelf-track { display: flex; gap: 12px; overflow-x: auto; padding: 2px 14px 10px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.ml-shelf-track::-webkit-scrollbar { display: none; }
+.ml-shelf-item { flex: 0 0 62%; max-width: 190px; scroll-snap-align: start; }
+
+.ml-cats.is-row { display: flex; gap: 10px; overflow-x: auto; padding: 16px 0 4px; scrollbar-width: none; }
+.ml-cats.is-row::-webkit-scrollbar { display: none; }
+.ml-cat { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 74px; text-align: center; flex: none; }
+.ml-cat-dot { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: var(--shadow-sm); }
+.ml-cat-name { font-size: 11.5px; font-weight: 700; line-height: 1.3; color: var(--ink-700); }
+
+.ml-trust { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; padding: 12px 0 4px; font-size: 11px; font-weight: 700; color: var(--ink-500); }
+.ml-trust span { display: inline-flex; align-items: center; gap: 5px; }
+.ml-trust svg { color: var(--plum-600); }
+
+/* Shared product row (vertical lists) */
+.ml-row { display: flex; align-items: center; gap: 11px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 15px; }
+.ml-row-img { flex: none; width: 62px; height: 62px; border-radius: 12px; overflow: hidden; background: var(--rose-50); }
+.ml-row-img img { width: 100%; height: 100%; object-fit: cover; }
+.ml-row-body { flex: 1; min-width: 0; }
+.ml-row-name { display: block; font-size: 13.5px; font-weight: 800; color: var(--ink-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-row-meta { font-size: 10.5px; color: var(--ink-400); margin-top: 2px; }
+.ml-row-price { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
+.ml-row-price strong { font-size: 14px; font-weight: 900; color: var(--plum-700); }
+.ml-row-price s { font-size: 11px; color: var(--ink-400); }
+.ml-row-add { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 0; background: var(--plum-700); color: #fff; font: inherit; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; cursor: pointer; box-shadow: 0 6px 16px rgba(124,29,79,.26); }
+.ml-row-add:disabled { background: var(--ink-300); box-shadow: none; }
+
+/* ---- Design 1: App Storefront ---- */
+.ml1-top { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; }
+.ml1-search { display: flex; align-items: center; gap: 9px; height: 46px; padding: 0 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; box-shadow: var(--shadow-sm); color: var(--ink-400); }
+.ml1-search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 13.5px; color: var(--ink-900); outline: none; }
+.ml1-quick { display: flex; gap: 8px; }
+.ml1-quick .btn { flex: 1; justify-content: center; border-radius: 12px; padding: 11px 12px; font-size: 12.5px; }
+.ml1-hero-wrap { margin-top: 14px; }
+.ml1-hero { display: flex; align-items: center; gap: 12px; background: linear-gradient(115deg, #fff8fb 0%, #fbe9f2 60%, #f6d9e8 100%); border-radius: 22px; padding: 16px 18px; overflow: hidden; position: relative; }
+.ml1-hero-copy { flex: 1; min-width: 0; }
+.ml1-hero-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; color: var(--plum-700); background: rgba(124,29,79,.1); padding: 4px 9px; border-radius: 99px; }
+.ml1-hero-copy h1 { font-size: 22px; font-weight: 900; margin: 8px 0 6px; line-height: 1.25; }
+.ml1-hero-copy p { font-size: 12.5px; color: var(--ink-500); }
+.ml1-hero-copy p strong { color: var(--plum-700); font-size: 15px; }
+.ml1-hero-cta { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; font-size: 12px; font-weight: 800; color: #fff; background: var(--plum-700); padding: 9px 14px; border-radius: 10px; }
+.ml1-hero img { flex: none; width: 104px; height: 104px; border-radius: 18px; object-fit: cover; box-shadow: 0 14px 30px rgba(95,18,56,.22); }
+
+/* ---- Design 2: Bento Editorial ---- */
+.ml2 .container { padding-top: 14px; }
+.ml2-hero { position: relative; display: block; border-radius: 22px; overflow: hidden; min-height: 260px; box-shadow: var(--shadow-md); }
+.ml2-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ml2-hero-grad { position: absolute; inset: 0; background: linear-gradient(to top, rgba(36,26,32,.88) 0%, rgba(36,26,32,.35) 50%, transparent 78%); }
+.ml2-hero-copy { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end; min-height: 260px; padding: 18px; color: #fff; }
+.ml2-hero-copy .ml-eyebrow { color: #f0cade; }
+.ml2-hero-copy h1 { font-size: 24px; font-weight: 900; margin: 6px 0 12px; line-height: 1.25; }
+.ml2-hero-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+.ml2-hero-foot strong { font-size: 17px; font-weight: 900; }
+.ml2-hero-btn { display: inline-flex; align-items: center; gap: 4px; background: #fff; color: var(--plum-700); font-weight: 800; font-size: 12px; padding: 9px 15px; border-radius: 10px; }
+
+.ml2-bento { display: grid; grid-template-columns: 1.15fr .85fr; grid-template-rows: auto auto; gap: 10px; margin-top: 12px; }
+.ml2-tile { display: flex; flex-direction: column; justify-content: space-between; color: #fff; border-radius: 18px; padding: 14px; min-height: 86px; position: relative; overflow: hidden; }
+.ml2-tile h3 { font-size: 15.5px; font-weight: 900; line-height: 1.25; }
+.ml2-tile-big { grid-row: span 2; min-height: 182px; padding: 16px; }
+.ml2-tile-big h3 { font-size: 19px; }
+.ml2-tile-go { position: absolute; inset-inline-start: 14px; bottom: 14px; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.24); display: grid; place-items: center; }
+.ml2-tile-col { display: grid; gap: 10px; grid-row: span 2; }
+.ml2-tile-col .ml2-tile { min-height: 0; flex-direction: row; align-items: center; gap: 6px; }
+.ml2-tile-offer { background: linear-gradient(135deg, var(--gold-500), #e3c377); color: #3d2a08; font-weight: 900; }
+.ml2-tile-offer h3 { font-size: 14px; }
+.ml2-bulk { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-sm); }
+.ml2-bulk h3 { font-size: 15px; font-weight: 900; margin: 3px 0; }
+.ml2-bulk p { font-size: 11px; color: var(--ink-500); line-height: 1.6; }
+.ml2-bulk .btn { flex: none; border-radius: 11px; }
+.ml2-section { margin-top: 26px; }
+.ml2-section .ml-shelf-head { padding-inline: 0; }
+.ml2-list { display: grid; gap: 9px; }
+.ml2-section .products-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+/* ---- Design 3: Wholesale Utility ---- */
+.ml3 .container { padding-top: 16px; }
+.ml3-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.ml3-head h1 { font-size: 26px; font-weight: 900; line-height: 1.25; margin-top: 6px; letter-spacing: -.02em; }
+.ml3-cta { flex: none; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; padding: 11px 12px; border-radius: 14px; background: var(--plum-700); color: #fff; font-size: 10.5px; font-weight: 800; box-shadow: 0 10px 24px rgba(124,29,79,.28); min-width: 74px; }
+.ml3-grid-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+.ml3-cat { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 15px; font-size: 10.5px; font-weight: 700; color: var(--ink-700); text-align: center; line-height: 1.3; }
+.ml3-cat-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
+.ml3-banner { display: flex; align-items: center; gap: 11px; margin-top: 12px; padding: 12px; border-radius: 16px; background: linear-gradient(120deg, #fff8fb, #fbe9f2); border: 1px solid var(--rose-200); }
+.ml3-banner-ico { flex: none; width: 38px; height: 38px; border-radius: 11px; background: var(--gold-300); color: #6b4d0c; display: grid; place-items: center; }
+.ml3-banner strong, .ml3-banner span { display: block; }
+.ml3-banner strong { font-size: 13px; }
+.ml3-banner span { font-size: 11px; color: var(--ink-500); }
+.ml3-banner-go { margin-inline-start: auto; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--plum-700); color: #fff; display: grid; place-items: center; }
+.ml3-section { margin-top: 24px; }
+.ml3-section .ml-shelf-head { padding-inline: 0; }
+.ml3-rows { display: grid; gap: 9px; }
+
+/* ---- Desktop: widen the same layouts, never shrink back to phone ---- */
+@media (min-width: 720px) {
+  .ml-shelf-item { flex-basis: 30%; max-width: 220px; }
+  .ml-trust { justify-content: center; gap: 22px; font-size: 12px; }
+  .ml1-top { flex-direction: row; align-items: center; }
+  .ml1-search { flex: 1; }
+  .ml1-quick { flex: none; }
+  .ml1-hero img { width: 180px; height: 180px; }
+  .ml1-hero-copy h1 { font-size: 30px; }
+  .ml2-hero, .ml2-hero-copy { min-height: 320px; }
+  .ml2-hero-copy h1 { font-size: 32px; }
+  .ml2-bento { grid-template-columns: 1.4fr 1fr 1.4fr; grid-template-rows: auto; }
+  .ml2-tile-big, .ml2-tile-col { grid-row: auto; }
+  .ml2-tile-col { display: flex; flex-direction: column; }
+  .ml2-tile-col .ml2-tile { flex: 1; }
+  .ml2-section .products-grid { grid-template-columns: repeat(4, 1fr); }
+  .ml3-grid-cats { grid-template-columns: repeat(6, 1fr); }
+  .ml3-head h1 { font-size: 34px; }
+}
+
+/* Design 2 revision: hero image and copy stacked on phones (product art has
+   text baked in, so copy must not sit on top of it), bento = 2 cols. */
+.ml2-hero { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow-md); min-height: 0; position: relative; }
+.ml2-hero-media { display: block; background: var(--rose-50); }
+.ml2-hero-media img { position: static; display: block; width: 100%; height: 190px; object-fit: contain; padding: 12px; }
+.ml2-hero-grad { display: none; }
+.ml2-hero-copy { position: static; min-height: 0; padding: 14px 16px 16px; color: inherit; }
+.ml2-hero-copy h1 { font-size: 20px; margin: 5px 0 10px; color: var(--ink-900); }
+.ml2-hero-copy .ml-eyebrow { color: var(--plum-600); }
+.ml2-hero-foot strong { color: var(--plum-700); font-size: 16px; }
+.ml2-hero-btn { background: var(--plum-700); color: #fff; }
+.ml2-bento { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto; gap: 9px; margin-top: 12px; }
+.ml2-tile { display: flex; flex-direction: column; justify-content: space-between; color: #fff; border-radius: 18px; padding: 13px; min-height: 104px; position: relative; overflow: hidden; }
+.ml2-tile h3 { font-size: 14.5px; font-weight: 900; line-height: 1.3; margin-top: auto; padding-top: 20px; }
+.ml-tile-tag { font-size: 9.5px; font-weight: 800; opacity: .85; }
+.ml2-tile-go { position: absolute; inset-inline-start: 13px; bottom: 13px; display: none; }
+.ml2-tile-big, .ml2-tile-col { grid-row: auto; min-height: 0; }
+.ml2-tile-offer { background: linear-gradient(135deg, var(--gold-500), #e3c377); color: #3d2a08; flex-direction: row; align-items: center; gap: 7px; min-height: 0; padding: 14px 13px; }
+.ml2-tile-offer h3 { font-size: 12.5px; margin: 0; padding: 0; }
+.ml2-tile-bulk { background: var(--plum-700); flex-direction: row; align-items: center; gap: 7px; min-height: 0; padding: 14px 13px; }
+.ml2-tile-bulk h3 { font-size: 12.5px; margin: 0; padding: 0; }
+@media (min-width: 720px) {
+  .ml2-hero { flex-direction: row; align-items: stretch; }
+  .ml2-hero-media { flex: 0 0 38%; }
+  .ml2-hero-media img { height: 100%; min-height: 220px; object-fit: cover; padding: 0; }
+  .ml2-hero-copy { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px 26px; }
+  .ml2-hero-copy h1 { font-size: 28px; }
+  .ml2-bento { grid-template-columns: repeat(4, 1fr); }
+  .ml2-tile { min-height: 140px; }
+  .ml2-tile-go { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.24); }
+}
+
+/* Desktop: keep the phone-first lists but use the width — two columns. */
+@media (min-width: 860px) {
+  .ml3-rows, .ml2-list { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ml3-grid-cats { grid-template-columns: repeat(8, 1fr); }
+  .ml3-rows .ml-row, .ml2-list .ml-row { padding: 11px 12px; }
+  .ml2-hero-media { flex-basis: 34%; }
+  .ml2-hero-media img { min-height: 240px; }
+}
+
+/* Slightly more breathing room between the current and old price in list rows. */
+.ml-row-price { gap: 8px; }
+.ml-row-price s { opacity: .75; }
